@@ -4314,7 +4314,8 @@ case "$1" in
          ( sleep 8 | tmux -C attach -t "=$sess" ) >/dev/null 2>&1 </dev/null &
        fi
        echo "created block:$id" ;;
-  setmeta) echo "$* clients=$(tmux list-clients -t "=$(cat "$d/attach" 2>/dev/null)" 2>/dev/null | wc -l | tr -d ' ')" >>"$d/setmeta" ;;
+  setmeta) case "$3" in block:*) ;; *) echo "Error: resolving blockid: no WAVETERM_BLOCKID env var set" >&2; exit 1 ;; esac
+           echo "$* clients=$(tmux list-clients -t "=$(cat "$d/attach" 2>/dev/null)" 2>/dev/null | wc -l | tr -d ' ')" >>"$d/setmeta" ;;
   blocks) [ -e "$d/list-fail" ] && { echo "Error: list" >&2; exit 1; }
           printf '['; sep=""; while read -r b; do printf '%s{"blockid": "%s"}' "$sep" "$b"; sep=","; done <"$d/blocks"; echo ']' ;;
   deleteblock)
@@ -4451,7 +4452,7 @@ FAKE
   echo "${BLK_PFX}-1" >"$BLK_FAKE/attach"
   blk_run open "${BLK_PFX}-1" || true
   id=$(tr -d '[:space:]' <"$BLK_FAKE/state/block-${BLK_PFX}-1" 2>/dev/null || true)
-  if grep -qE "^setmeta -b $id cmd:runonstart=true clients=[1-9]" "$BLK_FAKE/setmeta"; then chk "9a runonstart set after attach" 0
+  if grep -qE "^setmeta -b block:$id cmd:runonstart=true clients=[1-9]" "$BLK_FAKE/setmeta"; then chk "9a runonstart set after attach" 0
   else chk "9a runonstart set after attach" 1 "$(cat "$BLK_FAKE/setmeta")"; fi
   rm -f "$BLK_FAKE/attach"; : >"$BLK_FAKE/setmeta"; tmux new-session -d -s "${BLK_PFX}-2" 2>/dev/null
   blk_run open "${BLK_PFX}-2" || true

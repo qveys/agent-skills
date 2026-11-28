@@ -1173,7 +1173,7 @@ MSG
     SECONDS=0
     while [ "$(mux_clients "$SESS" | grep -c . || true)" -le "${N0:-0}" ] && [ "$SECONDS" -lt 6 ]; do sleep 0.3; done
     if [ "$(mux_clients "$SESS" | grep -c . || true)" -gt "${N0:-0}" ]; then
-      wsh setmeta -b "$NEWID" cmd:runonstart=true >/dev/null 2>&1 || true
+      wsh setmeta -b "block:$NEWID" cmd:runonstart=true >/dev/null 2>&1 || true   # block: oref, a bare id needs WAVETERM_BLOCKID
     fi
     # Resolve the tab's human NAME + total tab count. Wave doesn't persist the
     # active-tab switch and exposes no focus command, so the block can land on a
