@@ -1123,6 +1123,7 @@ MSG
   # Anchor on the LIVE tab (overriding any stale WAVETERM_TABID), and run the mux
   # by ABSOLUTE path because the Wave block's shell lacks the homebrew PATH.
   EXEC_CMD=$(mux_block_attach_cmd "$SESS" "$MUX_BIN")
+  N0=$(mux_clients "$SESS" | grep -c . || true)   # clients before the block: its own must be a NEW one
   OUT=$(WAVETERM_TABID="$TAB" wsh run -c "$EXEC_CMD" 2>&1) || true
   NEWID=$(printf '%s' "$OUT" | grep -oE 'block:[0-9a-f-]+' | head -1 | cut -d: -f2)
   if [ -z "$NEWID" ]; then
@@ -1162,6 +1163,18 @@ MSG
     if [ $# -gt 0 ]; then sleep "$1"; shift; else sleep 1; fi
   done
   if mux_clients "$SESS" | grep -q .; then
+    # Wave creates `cmd` blocks with cmd:runonstart=false: after a Wave restart
+    # the attach loop never runs again and the block stays dead (inert, nothing
+    # attached). Set it to true only once THIS block's client has joined (one
+    # more client than before `wsh run`; a client already on the session proves
+    # nothing): Wave resets the key to false when the command starts, so a
+    # setmeta before that is lost (seen 2026-11-28). Best-effort, never fails
+    # the open; no new client within ~6s: left as Wave made it.
+    SECONDS=0
+    while [ "$(mux_clients "$SESS" | grep -c . || true)" -le "${N0:-0}" ] && [ "$SECONDS" -lt 6 ]; do sleep 0.3; done
+    if [ "$(mux_clients "$SESS" | grep -c . || true)" -gt "${N0:-0}" ]; then
+      wsh setmeta -b "block:$NEWID" cmd:runonstart=true >/dev/null 2>&1 || true   # block: oref, a bare id needs WAVETERM_BLOCKID
+    fi
     # Resolve the tab's human NAME + total tab count. Wave doesn't persist the
     # active-tab switch and exposes no focus command, so the block can land on a
     # tab the user isn't looking at ("I don't see it"). When more than one tab
