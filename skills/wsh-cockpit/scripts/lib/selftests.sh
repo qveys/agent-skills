@@ -4456,6 +4456,12 @@ FAKE
   rm -f "$BLK_FAKE/attach"; : >"$BLK_FAKE/setmeta"; tmux new-session -d -s "${BLK_PFX}-2" 2>/dev/null
   blk_run open "${BLK_PFX}-2" || true
   rc=0; [ -s "$BLK_FAKE/setmeta" ] && rc=1; chk "9b no client: no runonstart" "$rc" "$(cat "$BLK_FAKE/setmeta")"
+  # 9c. the session already has a client (the user's own) and the block's never
+  #     joins: no setmeta (an existing client does not prove the block started).
+  : >"$BLK_FAKE/setmeta"; tmux new-session -d -s "${BLK_PFX}-3" 2>/dev/null
+  ( sleep 10 | tmux -C attach -t "=${BLK_PFX}-3" ) >/dev/null 2>&1 </dev/null & sleep 0.5
+  blk_run open "${BLK_PFX}-3" || true
+  rc=0; [ -s "$BLK_FAKE/setmeta" ] && rc=1; chk "9c existing client only: no runonstart" "$rc" "$(cat "$BLK_FAKE/setmeta")"
 
   [ "$failures" -eq 0 ] || { echo "selftest-block: $failures failure(s)" >&2; return 1; }
   echo "selftest-block: ok"
