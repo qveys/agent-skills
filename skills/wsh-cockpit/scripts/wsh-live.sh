@@ -1162,6 +1162,12 @@ MSG
     if [ $# -gt 0 ]; then sleep "$1"; shift; else sleep 1; fi
   done
   if mux_clients "$SESS" | grep -q .; then
+    # Wave creates `cmd` blocks with cmd:runonstart=false: after a Wave restart
+    # the attach loop never runs again and the block stays dead (inert, nothing
+    # attached). Set it to true only now that a client has joined: Wave resets
+    # the key to false when the command starts, so a setmeta right after
+    # `wsh run` is lost (seen 2026-11-28). Best-effort, never fails the open.
+    wsh setmeta -b "$NEWID" cmd:runonstart=true >/dev/null 2>&1 || true
     # Resolve the tab's human NAME + total tab count. Wave doesn't persist the
     # active-tab switch and exposes no focus command, so the block can land on a
     # tab the user isn't looking at ("I don't see it"). When more than one tab

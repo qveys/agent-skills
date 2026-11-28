@@ -4308,7 +4308,13 @@ cmd_selftest_block() {
 d=$(dirname "$0")
 case "$1" in
   wavepath) [ -e "$d/wavepath-fail" ] && exit 1; echo "$d/wave" ;;
-  run) id=$(uuidgen | tr 'A-Z' 'a-z'); echo "$id" >>"$d/blocks"; echo "created block:$id" ;;
+  run) id=$(uuidgen | tr 'A-Z' 'a-z'); echo "$id" >>"$d/blocks"
+       if [ -e "$d/attach" ]; then   # case 9: a real client joins, as the Wave block would
+         sess=$(printf '%s' "$*" | sed -n "s/.* attach -t '\([^']*\)'.*/\1/p")
+         ( sleep 8 | tmux -C attach -t "=$sess" ) >/dev/null 2>&1 </dev/null &
+       fi
+       echo "created block:$id" ;;
+  setmeta) echo "$* clients=$(tmux list-clients -t "=$(cat "$d/attach" 2>/dev/null)" 2>/dev/null | wc -l | tr -d ' ')" >>"$d/setmeta" ;;
   blocks) [ -e "$d/list-fail" ] && { echo "Error: list" >&2; exit 1; }
           printf '['; sep=""; while read -r b; do printf '%s{"blockid": "%s"}' "$sep" "$b"; sep=","; done <"$d/blocks"; echo ']' ;;
   deleteblock)
@@ -4437,6 +4443,19 @@ FAKE
   rc=0; blk_run stop "${BLK_PFX}-9" || rc=$?
   if [ "$rc" -eq 0 ] && [ ! -s "$BLK_FAKE/deleted" ] && [ ! -s "$BLK_FAKE/err" ]; then chk "8 malformed marker ignored" 0
   else chk "8 malformed marker ignored" 1 "rc=$rc deleted=$(cat "$BLK_FAKE/deleted") $(cat "$BLK_FAKE/err")"; fi
+
+  # 9. a client joined: the block gets cmd:runonstart=true (relaunched after a
+  #    Wave restart), set AFTER the attach (Wave resets it when the command
+  #    starts). No client: no setmeta (the open fails, the block is not kept).
+  : >"$BLK_FAKE/setmeta"; tmux new-session -d -s "${BLK_PFX}-1" 2>/dev/null
+  echo "${BLK_PFX}-1" >"$BLK_FAKE/attach"
+  blk_run open "${BLK_PFX}-1" || true
+  id=$(tr -d '[:space:]' <"$BLK_FAKE/state/block-${BLK_PFX}-1" 2>/dev/null || true)
+  if grep -qE "^setmeta -b $id cmd:runonstart=true clients=[1-9]" "$BLK_FAKE/setmeta"; then chk "9a runonstart set after attach" 0
+  else chk "9a runonstart set after attach" 1 "$(cat "$BLK_FAKE/setmeta")"; fi
+  rm -f "$BLK_FAKE/attach"; : >"$BLK_FAKE/setmeta"; tmux new-session -d -s "${BLK_PFX}-2" 2>/dev/null
+  blk_run open "${BLK_PFX}-2" || true
+  rc=0; [ -s "$BLK_FAKE/setmeta" ] && rc=1; chk "9b no client: no runonstart" "$rc" "$(cat "$BLK_FAKE/setmeta")"
 
   [ "$failures" -eq 0 ] || { echo "selftest-block: $failures failure(s)" >&2; return 1; }
   echo "selftest-block: ok"
