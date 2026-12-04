@@ -34,6 +34,26 @@ Avec les symlinks en place, `check` compare au travers des liens : profil à jou
 
 Même empreinte, rien à faire. Empreintes différentes, la copie du profil est à resynchroniser.
 
+## Cohérence skill / fiche process
+
+`check` vérifie aussi que la fiche `06_OUTILS/Process/**/process_<skill>.md` du vault n'est pas restée sur une version antérieure de sa skill. Le test est **opt-in** : il ne porte que sur les fiches qui déclarent, dans leur frontmatter, le nom de la skill et l'empreinte de son `SKILL.md` au moment de l'alignement.
+
+```yaml
+---
+type: process
+skill: daily-review
+skill_sha: 5a155d91c10bf51b0b8d4c8803f52c66c798792e   # git hash-object du SKILL.md
+---
+```
+
+- `FICHE-DESALIGNEE : <skill>` : la skill a bougé depuis l'alignement. Relire la fiche, la mettre à jour, puis reporter la nouvelle empreinte (`git hash-object .agents/skills/<skill>/SKILL.md`) **dans le même commit** que la fiche.
+- `FICHE-ORPHELINE : <skill>` : la fiche nomme une skill qui n'existe plus. Corriger le nom ou retirer les deux champs.
+- Les fiches sans `skill_sha` ne sont pas examinées : le test ne juge pas le contenu, il empêche seulement une fiche de vieillir en silence après une réforme de sa skill.
+
+Le test ne remplace pas la relecture : une fiche peut porter la bonne empreinte et se contredire quand même. Il ferme le cas vu de l'extérieur : la skill corrigée, la fiche qui applique encore l'ancienne règle.
+
+Comparer les dates de commit ne marche pas ici : `monthly-review` a une fiche du 15/11 déjà à jour du renommage appliqué à la skill le 19/11, donc le test par dates crie au retard à tort. L'empreinte de contenu dit la vérité, la date non.
+
 Pour comprendre ce qui a bougé avant d'écraser :
 
 ```bash
@@ -81,6 +101,7 @@ Un dossier réel (non lien) dont le nom existe dans `.agents/skills` est une cop
 - Une skill que le runtime dit manquante alors que son entrée existe dans le dossier du profil est un symlink à cible morte, pas une skill absente : la racine du workspace a bougé. Diagnostiquer par test d'existence du lien, repointer sur la racine courante, relancer `check`, et seulement ensuite reprendre la tâche : lire le `SKILL.md` à la main depuis la source sort la session du contrôle du sync et fait patcher une copie que personne ne resynchronise.
 - Avec le lien partagé intact, le script ne recopie plus rien : une skill absente du dossier du profil est servie par le lien, et une copie locale réelle est signalée `COPIE-LOCALE` (à retirer, jamais à resynchroniser par `cp`, ce qui recréerait la duplication). Le mode `sync` n'a plus d'effet sur elles.
 - Une skill propre à un profil et dupliquée dans un autre profil (sans source dans le vault) diverge de la même façon : la déplacer dans `/opt/data/shared-skills/common/` plutôt que la copier.
+- Une skill créée ou corrigée dans le dossier local du profil `default` (`/opt/data/skills/<cat>/<nom>`) est invisible pour tous les autres profils : ils ne chargent que leur `skills/` et leurs `skills.external_dirs`, jamais `/opt/data/skills`. Propager par `cp -a` vers `/opt/data/shared-skills/common/<cat>/<nom>` — dans le partage, pas dans le `skills/` de chaque profil, qui recréerait autant de copies à resynchroniser. Vérifier par profil : `HERMES_HOME=/opt/data/profiles/<profil> hermes skills list | grep <nom>` ; la colonne source doit valoir `external`, un `local` signale une copie dupliquée à retirer.
 - Le contrôle de dérive de Vigie et le script ne regardent que le premier niveau de `<profil>/skills/` : une copie rangée dans une catégorie locale (`<profil>/skills/<catégorie>/<skill>`) y échappe et masque la skill partagée du même nom. L'inventorier à la main avec `find <profil>/skills -mindepth 2 -maxdepth 3 -name SKILL.md` avant de déclarer le profil propre.
 - Ne jamais supprimer une skill du profil pour « nettoyer » : sans elle, la classe de tâche perd son mode d'emploi. Une copie locale d'une skill qui a un équivalent partagé se remplace par ce partage, elle ne se supprime pas à l'aveugle.
 - Contrôler tout le dossier de la skill (`references/`, `scripts/`, `templates/`), pas seulement son `SKILL.md` : la comparaison récursive est le seul moyen de voir une référence ou un script resté en arrière.

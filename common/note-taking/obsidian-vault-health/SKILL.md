@@ -33,4 +33,6 @@ Use this skill when the user asks to fix an Obsidian vault-health, vault-lint, b
 - Do not rewrite archived/imported material just to satisfy live-note conventions; archives preserve provenance and many vault health scripts exempt them.
 - Do not turn an inbox drain into data loss; move raw notes to an archive batch unless the user explicitly approves deletion.
 - Exclude keepers such as `.gitkeep` from inbox occupancy counts; a keeper is not content, and counting it makes an empty inbox look occupied forever.
+- Resolve the vault root programmatically (`Path(...).resolve()`) instead of typing it: write tools create missing parent directories, so a one-character typo in the folder name silently creates a parasite vault beside the real one and the notes land outside it while reads report them missing. A path that does not already exist is an error to surface, never a directory to create.
+- Before deleting a parasite folder left by such a typo, list its contents and confirm every file is a stray copy of your own work: it can hold notes written in an earlier session that never reached the real vault, and deleting it would lose them.
 - When a check script enforces a size cap on a living control file, shrink that file to the cap rather than raising the cap, unless the user owns the checker and asks to change it.

@@ -35,12 +35,13 @@ Most "the card is stuck" reports are dispatch-configuration faults, not task fau
 ## Headless execution constraints
 
 - **Single-query (`-q`) workers cannot answer approval prompts.** Flagged-dangerous commands come back as `BLOCKED: Command flagged as dangerous (...) but single-query mode (-q) runs without a user present to approve it`. This covers `python3 -c`, heredocs and other inline-interpreter shapes — i.e. the natural ways to write a file from a shell. Either set `approvals.single_query_mode: approve` on the worker profile, or instruct the worker to create files with the `write_file` tool (one file per call), reserving the shell for plain commands (`mkdir`, `ls`, `chmod`, `curl`).
+- **Protected instruction files are a separate wall that no approval setting lifts.** `security.protected_instruction_files` (`AGENTS.md`, `CLAUDE.md`, agent config files) demands a human approval per write and refuses outright in `-q`, so `approvals.single_query_mode: approve` does not help. A card whose deliverable is such a file can never be completed by a dispatched worker: hand it to an interactive session and leave the card blocked with the verified draft path, sha256 and size. Procedure: skill `protected-instruction-writes`.
 - **Write scope is a separate gate from approval.** `write_file` and `patch` refuse any path outside `HERMES_WRITE_SAFE_ROOT`, and the agent image ships `ENV HERMES_WRITE_SAFE_ROOT=/opt/data`. A worker then cannot write its own home or workspace, and every write fails with `Write denied: ... is outside HERMES_WRITE_SAFE_ROOT`. Fix the container-level value (a compose `environment:` entry overrides an image `ENV`) rather than patching profiles one at a time; the variable accepts an `os.pathsep`-separated list.
 - **Every run must end with `kanban_complete` or `kanban_block`.** A worker that exits cleanly without one is recorded as `crashed` with `protocol violation`, regardless of the work it did. Treat "worker finished but the card says crashed" as a protocol fault to fix, not a false alarm.
 
 ## Auto-block and retry
 
-Two consecutive spawn failures auto-block the card. Neither `worktree: true` nor a wrong workspace path is a task defect — fix the configuration, then `kanban_unblock` to requeue. Unblocking is the supported retry; do not recreate the card and do not assign it to yourself.
+Two consecutive spawn failures auto-block the card. Neither `worktree: true` nor a wrong workspace path is a task defect — fix the configuration, then `kanban_unblock` to requeue. Unblocking is the supported retry; do not recreate the card and do not assign it to yourself. Sole exception: a retry that needs a different model or provider (section « Échec du fournisseur de modèle »), because that pin exists only at creation.
 
 ## Cartes retenues par le garde-fou (`blocker_auth`)
 
@@ -58,6 +59,26 @@ sqlite3 "$HERMES_KANBAN_HOME/kanban.db" \
 
 - Correctif : traiter la cause quota/auth **hors** du board (budget ou crédits du fournisseur, clé expirée), puis constater l'arrêt du garde-fou au tick suivant. Aucune modification de code n'est attendue.
 - Symptôme trompeur à ne pas confondre : une rafale de `-15` sur des jobs cron au même instant n'est pas un problème de worker mais un redémarrage de la passerelle (voir `hermes-cron-jobs`, pitfall sur les SIGTERM s6).
+
+## Échec du fournisseur de modèle (exit 78, `terminal_provider`)
+
+Symptôme : `worker crashed (pid gone)` puis `gave up after repeated spawn failures`, avec « exited on a terminal provider error (exit 78): the provider rejected this profile's credential or model ». Le worker n'a exécuté aucune ligne de la carte : la carte est saine, c'est le modèle du profil assigné qui est injoignable.
+
+1. **Lire quel fournisseur a réellement échoué.** Le message final ne montre que le dernier maillon. Dans `<profil>/logs/agent.log`, les lignes `API call failed … provider=… base_url=… model=… summary=…` de la session donnent la séquence : souvent le fournisseur principal échoue d'abord (3 tentatives), puis le secours renvoie l'erreur affichée. Un avertissement `named custom provider '<nom>' has no resolvable api_key` désigne une clé non résolue.
+2. **Mesurer la portée** : relever quels profils partagent ce fournisseur (`model.provider` et `auxiliary.*.provider` de leur `config.yaml`). Tous échoueront de la même façon, y compris leurs outils auxiliaires (vision, compression).
+3. **Contourner pour la carte sans toucher aux configurations** : trouver un couple fournisseur + modèle qui répond, le prouver par un essai à blanc **sur le chemin que le worker va vraiment prendre**, puis créer la carte avec ce couple épinglé.
+
+```bash
+hermes -p <profil> chat --provider <fournisseur> -m <modèle> -Q -q 'Réponds exactement: OK'
+```
+
+   Un ping texte ne prouve pas les outils qui passent par `auxiliary.*`. Si la carte appellera `vision_analyze`, le smoke test est cet outil sur un fichier réel, avec deux valeurs lues dans l'image.
+
+   `kanban_create(..., model="<modèle>", provider="<fournisseur>")` — toujours les deux : un `model` seul est résolu contre le fournisseur du profil, celui qui est en panne. Le fournisseur d'une session qui fonctionne en ce moment (lignes `provider=` récentes de son `agent.log`) est le premier candidat.
+
+   L'épinglage ne concerne **que le tour principal**. Les `fallback_providers` du profil restent actifs : un refus billing/credits du modèle épinglé bascule sur le secours, souvent le même fournisseur déjà mort, et le worker finit en exit 78 après avoir déjà tourné. Si le secours du profil n'est pas sain, ne pas recréer une carte sur le même couple — l'ancienne reste bloquée avec un commentaire, et le travail se fait autrement.
+4. **Recréer, ici, est le bon geste une fois** : l'épinglage de modèle se fixe à la création et `kanban_unblock` relancerait sur le même modèle mort. Laisser l'ancienne carte bloquée avec un commentaire qui renvoie vers la nouvelle.
+5. Faire l'épinglage **d'emblée** et l'annoncer, sans demander quelle voie choisir : Quentin attend que le travail reparte. Signaler à part que le modèle par défaut du profil reste en panne pour ses autres cartes ; réparer la clé ou la configuration partagée reste une décision à lui soumettre.
 
 ## Diagnostic order
 
@@ -77,6 +98,7 @@ Run `scripts/kanban_diagnose.py <task_id> [--board <slug>]` to print steps 1–3
 ## Pitfalls
 
 - A worker's `os.environ` is fixed at spawn: a config or `.env` fix does not reach a run already in flight. Confirm the fix landed only on a fresh run.
+- **A run killed from the outside is not a worker defect.** An exit `rc=130` whose error reads `interrupted` / `owner admission settled interrupted` means the session was cut from outside (gateway restart, orchestrator stop), not that the card body is wrong. Read the run error before rewriting the card: requeue the same card once the interruption is over instead of burning retries diagnosing the card, and keep the previous run's artifacts — they are the worker's real output.
 - Reading a directory with the file-read tool returns "not a regular file (directory)" — that is a card-wording problem, not a broken worker.
 - `git` inside a shared home can fail with `dubious ownership` when the writer's uid differs from the reader's. `git config --global --add safe.directory <repo>` is read-only and sufficient; `chown` needs root and can break the other container's writes.
 - Do not conclude "permissions" from a `Permission denied` on a path that is simply absent in that container — the `ENOENT` from `mkdir`ing a missing parent surfaces the same way.

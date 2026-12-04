@@ -33,10 +33,22 @@ Un lot se découpe en **une carte par fichier source** (ou par unité de travail
 - `assignee: <profil>` (profil existant : voir `kanban-orchestration` §1)
 - `workspace_kind: dir`, `workspace_path: <racine du dépôt de travail>` — uniquement quand les workers doivent écrire/commiter dans ce dépôt. Le body doit alors nommer le seul sous-dossier autorisé en écriture : `dir` sur un dossier partagé expose aux déchets de scripts à la racine et aux lectures croisées (voir `kanban-orchestration` §2). Sinon `scratch` avec `workspace_path` NULL.
 - `skills: ["<skill à forcer>"]` pour charger le contexte métier d'emblée (la skill doit exister dans le profil assigné ou dans un dossier `skills.external_dirs` qu'il déclare)
+- `model` + `provider` : seulement pour épingler la carte sur un autre modèle que celui du profil (capacité requise, fournisseur du profil en panne). Toujours les deux ensemble, et après un essai à blanc réussi : voir `kanban-worker-dispatch`, section « Échec du fournisseur de modèle ».
 - `title` : classe d'action + cible lisible
 - `body` : auto-suffisant, voir ci-dessous
 - `parents` : seulement si la carte doit attendre une autre (voir chaînage)
 - `board` : explicite (voir « Suivre les cartes »)
+
+### `workspace_kind: worktree` : le chemin doit être dans le dépôt
+
+Le dispatcher **refuse au spawn** tout `workspace_path` qui n'est pas déjà à l'intérieur d'un dépôt git : « worktree path '…' is not inside a git repo and does not point at a git repo root ». La carte est acceptée par `kanban_create` (aucune validation à la création) puis brûle ses tentatives de spawn sans qu'aucun worker ne démarre → `gave up after repeated spawn failures`, zéro ligne produite.
+
+- Le répertoire de travail n'a pas besoin d'exister à la création, mais son **ancêtre git doit exister** : garder le worktree sous le dépôt concerné, `<repo>/.worktrees/<task-id>` (constaté fonctionnel : `/workspace/Git/my-supervision/.worktrees/t_…`).
+- Un chemin sous `/workspace/.worktrees/…` échoue : `/workspace` n'est pas un dépôt git, même quand le dossier `.worktrees` y existe déjà.
+- Vérifier avant de créer : `git -C <repo> rev-parse --show-toplevel` doit répondre pour le parent du chemin visé, et `ls -d <chemin>` indique s'il faut le créer.
+- En cas de doute, **omettre** `workspace_path` et laisser le noyau assigner l'emplacement.
+
+Une carte créée avec un chemin invalide est à **bloquer immédiatement** (`kanban_block`) plutôt qu'à laisser épuiser ses spawns : le body est immuable, la carte ne peut pas être corrigée sur place.
 
 ## Un body auto-suffisant
 
@@ -49,6 +61,11 @@ Le worker ne voit que le body de sa carte. Y mettre, en clair :
 - la **skill de référence à lire** avant d'agir (voir « Skill de référence ») ;
 - la règle de clôture : commit explicite (jamais `git add .` ni un dossier) au format convenu par le dépôt, puis push selon la politique du dépôt ;
 - la **forme attendue** de la sortie quand elle est contrainte : chemin absolu de l'exemple canonique et squelette à reproduire (voir « Forme attendue »).
+
+Quand la carte repose sur une **capacité** que l'orchestrateur n'a pas pu exercer lui-même (voir des images, joindre un service), deux garde-fous :
+
+- avant de créer, prouver que le profil assigné l'a vraiment, par un essai à blanc sur un échantillon réel (`hermes -p <profil> chat -Q -q "…"`) : une carte confiée sur une supposition échoue ou, pire, rend un livrable de substitution ;
+- dans le body, une **étape 0** qui fait reproduire au worker un résultat connu d'avance et lui impose `kanban_block` (`kind: capability`, erreur exacte) s'il n'y parvient pas, avec l'interdiction explicite de produire le livrable par un autre moyen.
 
 Le **body est immuable** et aucun outil ne permet de l'éditer : composer le body complet **avant** l'appel `kanban_create`, jamais après. Une carte créée sans body est réclamée par le dispatcher en quelques secondes et lance un worker sans périmètre ; un `kanban_comment` posté juste après atterrit sur une carte déjà `running`, qui ne le relira pas. Pour rattraper une carte créée sans body : la clôturer (`kanban_complete` avec un résumé d'annulation) et refaire le travail par une carte neuve correctement parentée, pas par un commentaire.
 
@@ -81,6 +98,8 @@ Quand on rejoue un lot complet, exclure explicitement dans chaque body les fichi
 Si le dépôt de travail porte sa propre copie de la skill (ex. `<dépôt>/.agents/skills/<nom>/SKILL.md`), le body pointe vers elle : c'est la source de vérité, à jour. La copie du profil (`/opt/data/profiles/<profil>/skills/`) peut être en retard ; faire lire la version du dépôt. Si la skill vit dans un dossier partagé (`/opt/data/shared-skills/common/…`), c'est ce dossier qui fait foi.
 
 Pour **corriger** cette skill, éditer la copie qui fait foi avec les outils fichier (`patch`), pas `skill_manage` qui écrit la copie du profil quand l'utilisateur veut la version du dossier. Réaligner la copie du profil ensuite si besoin (skill `sync-profile-skills`, si le profil la possède).
+
+Même règle pour toute skill résolue depuis `/opt/data/shared-skills/…` : `skill_manage` peut la refuser avec « not found in active profile » alors que `skill_view`/`skills_list` la montrent. Ne pas conclure qu'elle n'existe pas ni en recréer une copie sous un autre nom : l'éditer directement au chemin retourné par `skill_view` (champ `path`), puis vérifier par une relecture `skill_view`.
 
 ## Consignes et corrections en cours de route
 

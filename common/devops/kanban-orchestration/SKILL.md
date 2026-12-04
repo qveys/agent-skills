@@ -150,6 +150,18 @@ for i in [0, 1, 2]:  # page de titre, page de copyright, table des matières
 
 L'orchestrateur peut avoir une lecture contaminée (extraction d'un run voisin laissé à la racine, par exemple). La vérification directe tranche la dispute sans dépendre d'aucun worker.
 
+### 5c. Run `running` qui ne produit rien
+
+Un statut `running` prouve qu'un processus existe, pas qu'il avance. Quand une carte reste `running` sans livrable, vérifier l'avancement par les **artefacts**, jamais par le statut seul :
+
+1. **Le journal de run** : lire la queue (`tail -20 <board>/logs/<task_id>.log`). Un log dont la dernière ligne est un ancien `[kanban-worker-exit]`, ou qui n'avance plus alors que le run est censé tourner, indique un run sans production.
+2. **Le workspace de la carte** : lister `<board>/workspaces/<task_id>/`. Un workspace qui ne contient que le fichier d'amorçage (sonde, script de départ) et rien d'autre signifie que le worker n'a rien produit.
+3. **Les horodatages** : `ls -la` du workspace et du dépôt cible — un livrable attendu absent, ou daté d'avant le début du run, n'est pas un livrable de ce run.
+
+Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'utilisateur l'état exact (numéro et durée du run, ce qui a été produit, ce qui reste) et proposer une action explicite — arrêter le run, ou bloquer la carte (`kind: capability` / `needs_input`) si la cause est un accès au dépôt ou une dépendance externe. Distinguer les causes : un premier run mort et un run suivant muet sont deux faits distincts, à ne pas confondre en une cause unique.
+
+**Ne pas clôturer une carte sur un constat non vérifié** : sans preuve lisible, l'état honnête est « non vérifiable » et la carte reste ouverte. Un `kanban_complete` posé sur une allégation non prouvée rend le board faux pour tous les tours suivants.
+
 ## Pièges qui coûtent du temps
 
 - **`worktree: true` dans le profil du worker.** Le CLI tente de créer un worktree au démarrage, échoue hors dépôt Git, et sort en `rc=0` **sans appeler** `kanban_complete` ni `kanban_block` → « protocol violation » → auto-blocage, avec un statut qui n'explique rien. Mettre `worktree: false` dans tout profil de worker dont le workspace n'est pas un dépôt Git.
@@ -160,6 +172,7 @@ L'orchestrateur peut avoir une lecture contaminée (extraction d'un run voisin l
 - **Le worker tourne dans un autre conteneur que soi.** Il ne voit pas les chemins qui n'existent que là où l'on écrit la carte. Copier les références nécessaires dans un **montage partagé**, en 644/755 (sinon illisibles), et pointer la carte dessus. Le contrat lui-même va dans le **corps de la carte** : le worker peut ne pas pouvoir lire la source.
 - **Choisir le modèle de chaque sous-agent, ne pas hériter par défaut.** `delegate_task` donne aux enfants le modèle du parent (souvent le plus cher) sauf `delegation.model`/`delegation.provider` dans `config.yaml` ; l'utilisateur surveille ses quotas. Une carte Kanban accepte `model`/`provider` par carte : y router les relectures neutres (autre fournisseur) et les tâches mécaniques (modèle léger), et dire quel modèle a tourné dans le compte rendu.
 - **Ne pas confier une suite à soi-même.** Un lot suivant part vers le profil spécialiste, pas vers l'orchestrateur.
+- **Un livrable qui est un fichier d'instructions protégé ne se dispatche pas.** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` : le garde `security.protected_instruction_files` exige une approbation humaine par écriture et refuse en session `-q` (mécanisme dans `kanban-worker-dispatch`). Router vers une session interactive, laisser la carte bloquée avec un commentaire qui nomme le brouillon vérifié (chemin, sha256, taille), et ne pas débloquer en boucle : chaque relance retombe sur le même mur.
 - **`kanban_list` avec filtre large peut timeout sur un gros board.** Préférer filtrer sur `assignee` ou lire la base SQLite directement avec `mode=ro` pour les audits : plus déterministe, et retourne la liste complète sans plafond de pagination.
 - **`sqlite3` CLI n'est pas dans le PATH par défaut** sur les images minimales. Utiliser Python `sqlite3.connect('file:.../kanban.db?mode=ro', uri=True)` depuis n'importe quel venv qui a sqlite3 (tous).
 - **Les tâches Kanban et les fiches disque sont deux sources indépendantes qui divergent.** Le board ne reflète pas forcément l'état du filesystem (fiches manquantes, fiches orphelines). Avant de compter des « livres lus » ou des « fiches produites », croiser les deux : tâches `assignee='lecteur'` title LIKE 'Lire et documenter%' (113) vs fichiers `sha256-*.md` dans `knowledge/books/` (89). Les titres des tâches nécessitent une normalisation : retirer les suffixes `(reprise)`, `[DOUBLON]`, `[FICHE EXISTE]` avant de dédoublonner, sinon on compte des lectures multiples comme des livres distincts. Les fiches sur disque peuvent aussi utiliser des en-têtes variés (`# Fiche de lecture`, `# Fiche documentaire`, `# Fiche de connaissance`, `# Fiche de recherche`) — ne pas filtrer uniquement sur `# Fiche de lecture` pour le décompte.
@@ -273,7 +286,7 @@ L'orchestrateur peut avoir une lecture contaminée (extraction d'un run voisin l
   conn.commit()
   conn.close()
   ```
-  Coupler ce fix avec un扫干净 des processus zombies (`ps aux | grep hermes`) pour s'assurer qu'aucun vieux worker ne tourne encore sur la carte.
+  Coupler ce fix avec un nettoyage des processus zombies (`ps aux | grep hermes`) pour s'assurer qu'aucun vieux worker ne tourne encore sur la carte.
 - **Doublon silencieux dans un dispatch en batch.** Quand on crée N cartes en parallèle depuis une liste `(filename, sha256)`, deux cartes pour le même `sha256` peuvent être créées par erreur (par exemple deux paths équivalents dans l'inventaire, ou deux tentatives). Le mapping `out/<dispatch>_map.json` avec `(sha256 → [task_ids])` permet de détecter les collisions par clé après-coup — toujours indexer par hash et trier, et inspecter les entrées où la liste dépasse 1.
 - **Hermes venv ≠ project venv.** Le venv de l'app hermes (`/opt/hermes/.venv`) ne contient ni pypdf, ni pypdfium2, ni pdfplumber — utiles pour vérifier les PDF. Pour lire un PDF côté orchestrateur, utiliser `<projet>/.venv/bin/python` (qui contient ces paquets après installation selon la skill `trading-pdf-reading`, locale au profil qui la porte).
 - **`block_task` ne modifie pas un blocage existant.** Pour rafraîchir la raison d'une carte déjà `blocked`, utiliser `add_comment`. `block_task` exige un état `running` ou `ready` et retourne silencieusement `False` sinon.
