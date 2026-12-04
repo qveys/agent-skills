@@ -18,6 +18,7 @@ metadata:
 - L'utilisateur dit « délègue à un sous-agent <profil> », « un agent par fichier », « fan-out », « parallélise ces digests / ce lot », « répartis sur plusieurs fichiers ».
 - Un lot touche un dépôt ou un dossier de travail (notes, fiches, corpus) et se découpe en unités indépendantes.
 - Pas pour router une carte isolée ni diagnostiquer un worker muet : voir `kanban-orchestration` et `kanban-worker-dispatch`.
+- Pas pour « fais relire par un sous-agent <modèle> pour trancher » (un seul relecteur en lecture seule, sur un autre modèle) : voir `references/relecture-independante.md`.
 
 ## Principe
 
