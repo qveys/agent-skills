@@ -53,6 +53,7 @@ Le garde-fou lit le texte de la commande **avant** exécution, sans shell :
 - **Toute redirection de stderr dans une commande qui écrit est refusée** : le `2` de `2>&1` ou de `2>/dev/null` est lu comme un argument chemin (`/workspace/1`, `/workspace/2` → refus sur `mkdir`, `touch`, `tee`, `rm`…). Ne pas rediriger stderr dans une commande d'écriture ; la passer seule, et ne rediriger que les lectures (`ls`, `stat`).
 - **`mv`/`cp … 2>/dev/null` passe, mais à tort** : seul le dernier argument est contrôlé, donc la vraie destination échappe au contrôle. Ne jamais s'en servir comme contournement.
 - Refus → corriger l'écriture de la commande, jamais `WORKSPACE_GUARD=off`.
+- **Un heredoc est analysé exactement comme une commande** : un chemin qui ressemble à une écriture dans le corps (`<<'EOF' … /workspace/{var}/fichier … EOF`) déclenche le refus. Écrire le script avec `write_file` dans une zone autorisée, puis l'exécuter par son chemin absolu.
 - **Dépôt déplacé sous `Git/` → chercher les chemins en dur dans son code**, pas seulement dans les wrappers cron. Un chemin par défaut resté sur l'ancien emplacement (base SQLite, dossier `data/`) recrée silencieusement l'ancien dossier à la racine, et le programme y travaille sur des données vides. `grep -rn '/workspace/<ancien>' <dépôt>` puis remplacer par un chemin calculé depuis `__file__` / `dirname "$0"`.
 
 ## Diagnostic
