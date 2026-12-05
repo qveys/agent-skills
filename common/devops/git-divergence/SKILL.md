@@ -10,8 +10,7 @@ metadata:
     related_skills: [git-worktree-workflow, github]
 ---
 
-- Git divergence and dirty working trees
-+ Git divergence, stash inspection, and dirty working trees
+# Git divergence, stash inspection, and dirty working trees
 
 ## When to Use
 

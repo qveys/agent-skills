@@ -60,18 +60,18 @@ covers manual/Kanban/review worktrees of the workspace. A rule card lives in
    including outside any git repo; config-driven isolation makes those sessions unusable (see the
    `worktree: true` pitfall). The guarantee comes from this skill's procedure — create the worktree
    yourself before touching a repo — never from the `worktree` config key.
-8. **Quand l'utilisateur écarte une suite possible (pas de PR amont, pas de fork, pas de
+7. **Quand l'utilisateur écarte une suite possible (pas de PR amont, pas de fork, pas de
    remontée), la décision s'écrit dans l'artefact lui-même**, pas seulement dans le compte rendu :
    une note de décision dans le README/UPSTREAM du dossier concerné, et le retrait du mode
    d'emploi devenu faux. Sans cela, la session suivante re-dérive l'option écartée et propose à
    nouveau ce qui vient d'être refusé. Le matériel préparé pour cette voie (prompt, script, note)
    est retiré de la circulation ou explicitement laissé en réserve avec son motif.
-9. **Push policy is set per repo by the user, not by this default.** When the user has stated a
+8. **Push policy is set per repo by the user, not by this default.** When the user has stated a
   push rule (the brain vault: commit then push every time, without asking), follow it and do not
   wait for a go. Without such a rule, hand back the branch and the patch and do not push. A push
   is the only way the remote stays in sync: an unpushed canonical silently drifts from the other
   machines that sync the same repo.
-10. **Name the repository, branch and commit owner in every hand-back.** Quentin works across
+9. **Name the repository, branch and commit owner in every hand-back.** Quentin works across
   several repos and forges; a bare "PR #353" or "the branch" forces him to ask which one it was.
   Write `owner/repo`, the branch, and the remote host on the first mention of each artefact in
   any report or status answer — and if he asks "de quel dépôt ?", that ambiguity was in the
