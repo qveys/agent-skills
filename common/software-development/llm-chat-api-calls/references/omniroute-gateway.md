@@ -18,6 +18,12 @@ vérifier OmniRoute AVANT de soupçonner la clé ou le provider amont.
 - Un 404 sur un endpoint annoncé par le dépôt = version déployée en retard, pas
   fonctionnalité absente du produit : vérifier la version déployée avant de conclure.
 
+## Distinguer Access, lenteur et routage
+
+- Comparer `GET /v1/models` sans authentification, avec la clé Bearer seule, puis avec Bearer et les deux en-têtes Access. Ne pas suivre les redirections ; ne jamais afficher le `Location` complet ni les valeurs des en-têtes. Un 302 vers le login ne teste pas la clé OmniRoute. Un timeout client seul ne prouve ni l'acceptation du token ni une erreur Cloudflare.
+- Avec la même authentification complète, comparer `/api/health`, `/v1/models` et des complétions minimales sur plusieurs alias ; relever le statut, le type de contenu, la durée et `CF-Ray` sans journaliser les secrets. Un healthcheck vert ne valide pas la génération. Avant de déclarer `high` en panne, faire une relance de diagnostic avec un délai borné mais plus long (p. ex. 135 s), sans changer les timeouts de production : un appel interrompu à 35 s peut réussir à l'essai suivant après plus d'une minute.
+- Un JSON `ALL_TARGETS_SKIPPED` avec `attempted: 0` indique que le routeur a filtré ses cibles avant envoi, même si l'appel est passé par Cloudflare. Pour une erreur HTML Cloudflare réelle, garder l'heure UTC et le Ray ID pour corréler avec les logs du proxy et de l'origine.
+
 ## Diagnostic d'un blocage de clé
 
 Mécanisme : chaque clé porte un budget USD (jour + semaine). Le compteur additionne l'usage

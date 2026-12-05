@@ -149,6 +149,30 @@ $HERMES_HOME/hooks/<nom>/
 Dernière étape de tout rapport : dire ce qui est PROUVÉ, ce qui est vérifié en lecture, et la
 commande exacte qui reste à exécuter — Quentin attend un correctif appliqué et testé, pas un plan.
 
+## Correctif runtime : disque ≠ mémoire
+
+Pour un correctif posé dans l'arborescence d'installation pendant qu'un processus
+vit (gateway, worker, daemon), trois états se succèdent et seuls les deux premiers
+sont visibles depuis l'agent — ne jamais les confondre dans un rapport :
+
+1. **Présent sur le disque** — le marqueur est dans le fichier (`grep -c` non nul).
+   Prouvé dès l'écriture.
+2. **Chargé en mémoire** — le correctif n'est actif qu'après redémarrage du processus.
+   Si le redémarrage n'a pas eu lieu, l'ancien comportement reste en vigueur.
+3. **Vérifié en conditions réelles** — il faut un événement déclencheur réel pour
+   que la sonde ait quelque chose à mesurer.
+
+Conséquence pour la vérification par sonde : un compteur à 0 dans une fenêtre sans
+événement déclencheur ne prouve rien (verdict « indécidable », pas « réparé »). Ne
+pas abandonner la vérification parce que la sonne rend 0 — provoquer un redémarrage /
+un recyclage puis relancer avec une borne `--since` **postérieure** à cet instant, sinon
+l'ancienne fenêtre vide rend le même verdict et le correctif reste non prouvé.
+
+Quand l'utilisateur renonce au test réel, le rapport conserve la séparation :
+« patch sur le disque = prouvé ; actif en mémoire et vérifié en réel = non prouvé ».
+Cette formulation est plus utile qu'un « c'est bon » faute de cycle réel, parce
+qu'elle nomme l'instant précis où le doute se lèvera (le prochain redémarrage).
+
 ## Références
 
 - `references/gateway-notice-internals.md` — emplacements exacts, sémantique des marqueurs, ordre

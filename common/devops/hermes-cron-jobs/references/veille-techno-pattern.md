@@ -1,13 +1,13 @@
 # Pattern veille-techno — cron job avec LLM
 
-> Exemple tiré du projet `/workspace/veille-techno` (présent sur cette instance, nommé « Éclaireur »). Les noms de fichiers sont illustratifs : transposer à son propre projet.
+> Exemple tiré du projet `/workspace/Git/veille-techno` (présent sur cette instance, nommé « Éclaireur »). Les noms de fichiers sont illustratifs : transposer à son propre projet.
 
 Exemple concret de job Hermes `no_agent=true` qui exécute un cycle de veille technologique complet.
 
 ## Structure
 
 ```
-/workspace/veille-techno/
+/workspace/Git/veille-techno/
 ├── scripts/
 │   ├── cycle.py              # point d'entrée CLI (argparse)
 │   └── eclaireur-cycle.sh    # wrapper cron (copié dans $HERMES_HOME/scripts/)
@@ -29,7 +29,7 @@ Exemple concret de job Hermes `no_agent=true` qui exécute un cycle de veille te
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-REPO="/workspace/veille-techno"
+REPO="/workspace/Git/veille-techno"
 PY="/opt/hermes/.venv/bin/python"
 LOG="$REPO/data/cycle.log"
 cd "$REPO"
@@ -49,7 +49,7 @@ cronjob_manage action=create \
   name="Éclaireur — cycle de veille (quotidien 04h)" \
   schedule="0 4 * * *" \
   script="eclaireur-cycle.sh" \
-  workdir="/workspace/veille-techno" \
+  workdir="/workspace/Git/veille-techno" \
   no_agent=true \
   deliver="local"
 ```
@@ -65,7 +65,7 @@ cronjob_manage action=create \
 
 ## Après recréation du conteneur
 
-1. Recopier le wrapper : `cp /workspace/veille-techno/scripts/eclaireur-cycle.sh $HERMES_HOME/scripts/eclaireur-cycle.sh`
+1. Recopier le wrapper : `cp /workspace/Git/veille-techno/scripts/eclaireur-cycle.sh $HERMES_HOME/scripts/eclaireur-cycle.sh`
 2. Recréer le job cron avec `cronjob_manage action=create` (workdir mis à jour)
 3. Relancer le serveur web persistant
 4. Vérifier HTTP 200 sur /healthz

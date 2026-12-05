@@ -22,7 +22,7 @@ metadata:
 
 All work output lives under `/workspace/` — at minimum. Never write deliverables, assets, or generated files to `/opt/data/cache/` or other scratch paths, because the gateway that delivers `MEDIA:` files cannot fetch them from there (observed: a valid PNG in `/opt/data/cache/scratch` was rejected, and it displayed only after being copied under `/workspace`). (Distinction : un script/sonde **jetable** qui ne livre rien peut vivre dans le scratch du runtime, `$TMPDIR` — ici `/opt/data/cache/scratch`, purgé après 24 h — mais jamais à la racine de `/workspace` ni d'un projet ; seul ce qui doit être **livré** doit être sous `/workspace`.) Deliverables go in a named subfolder of `/workspace/` (e.g. `/workspace/assets/<topic>/`), and the `MEDIA:` path must point there.
 
-When working under `/workspace/`, any throwaway script written to probe, extract, check, or experiment MUST live under the project's sanctioned scratch directory — NEVER at `/workspace/` itself, and NEVER at any project root (`/workspace/trading/`, `/workspace/brain/`).
+When working under `/workspace/`, any throwaway script written to probe, extract, check, or experiment MUST live under the project's sanctioned scratch directory — NEVER at `/workspace/` itself, and NEVER at any project root (`/workspace/Git/trading/`, `/workspace/brain/`).
 
 The reason is operational, not aesthetic:
 
@@ -32,12 +32,12 @@ The reason is operational, not aesthetic:
 
 ## Where to put scripts per project
 
-### Trading project — `/workspace/trading/`
+### Trading project — `/workspace/Git/trading/`
 
-- **Probe / check / discover** (`check_*.py`, `find_*.py`, `quick_*.py`): `/workspace/trading/out/_stray/<YYYYMMDD-HHMMSS>/check_*.py`
-- **Extract** (`extract_*.py`, `read_*.py`): `/workspace/trading/out/_stray/<YYYYMMDD-HHMMSS>/extract_*.py`
+- **Probe / check / discover** (`check_*.py`, `find_*.py`, `quick_*.py`): `/workspace/Git/trading/out/_stray/<YYYYMMDD-HHMMSS>/check_*.py`
+- **Extract** (`extract_*.py`, `read_*.py`): `/workspace/Git/trading/out/_stray/<YYYYMMDD-HHMMSS>/extract_*.py`
 - **Outputs** (`.json`, `.txt` produced by the above): same directory as the script that produced them. NEVER at `/workspace/`.
-- **Scripts that graduate into real tools**: promote them to `/workspace/trading/tools/<name>.py` after the user approves — do not leave them as `out/_stray/`.
+- **Scripts that graduate into real tools**: promote them to `/workspace/Git/trading/tools/<name>.py` after the user approves — do not leave them as `out/_stray/`.
 
 The timestamp format is `YYYYMMDD-HHMMSS` in Europe/Brussels timezone (matches the existing `out/_stray/` layout). If multiple scripts are written within the same minute, append a short suffix (`-a`, `-b`) — never skip the timestamp.
 
@@ -60,7 +60,7 @@ There is no sanctioned location here. If you need to write a script that genuine
 
 ```bash
 TS=$(date -u +%Y%m%d-%H%M%S)  # or Europe/Brussels if TZ is set
-mkdir -p /workspace/trading/out/_stray/$TS
+mkdir -p /workspace/Git/trading/out/_stray/$TS
 ```
 
 If `out/` does not exist yet, create it — that is the project's sanctioned output location per `trading/AGENTS.md`.
@@ -68,7 +68,7 @@ If `out/` does not exist yet, create it — that is the project's sanctioned out
 ## What the guard refuses
 
 - `write_file(path="/workspace/check_*.py", ...)` — refused; redirect to the project's scratch dir or escalate.
-- `write_file(path="/workspace/trading/foo.py", ...)` for any non-stable script — refused; either graduate to `tools/` or move to `out/_stray/<ts>/`.
+- `write_file(path="/workspace/Git/trading/foo.py", ...)` for any non-stable script — refused; either graduate to `tools/` or move to `out/_stray/<ts>/`.
 - `write_file(path="/workspace/brain/foo.py", ...)` for any non-stable script — refused; either graduate to `scripts/` or `.agents/scripts/` or escalate.
 - `terminal("python /workspace/check_pdf.py ...")` for a script that does not exist in the canonical location — refuse, recreate under the project's scratch dir first.
 
@@ -76,7 +76,7 @@ Stable, project-level scripts (`tools/pdf/extractor.py`, `scripts/read_personal_
 
 ## Git safety nets already deployed
 
-- `/workspace/trading/.git/hooks/pre-commit` — refuses any `.py` at the trading project root, plus large `.json` (>100 KB) at the same root.
+- `/workspace/Git/trading/.git/hooks/pre-commit` — refuses any `.py` at the trading project root, plus large `.json` (>100 KB) at the same root.
 - `/workspace/brain/.husky/pre-commit` — prévu pour refuser tout `.py` à la racine de brain, mais **absent** au 2026-10-24 (`ls` négatif) : à installer (voir `git-worktree-workflow` : un hook `.husky/` n'est actif qu'après `husky install`, sinon copier dans `.git/hooks/`). Brain a déjà un hook `commit-msg` pour valider les messages.
 
 These hooks are the last line of defense. The skill is the first.

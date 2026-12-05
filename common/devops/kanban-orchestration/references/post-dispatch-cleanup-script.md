@@ -2,7 +2,7 @@
 
 Le projet `trading` dispose d'un script de post-dispatch qui matérialise la procédure « Cartes à archiver » du SKILL.md :
 
-- **Emplacement** : `<projet>/tools/kanban_post_dispatch.py` (ex. `/workspace/trading/tools/kanban_post_dispatch.py`, présent sur cette instance).
+- **Emplacement** : `<projet>/tools/kanban_post_dispatch.py` (ex. `/workspace/Git/trading/tools/kanban_post_dispatch.py`, présent sur cette instance).
 - **Modes** : `--dry-run` (audit sans modification) ou mode réel.
 - **Cible** : un board (`--board trading`) ou une tâche unique (`--task t_XXXX`).
 

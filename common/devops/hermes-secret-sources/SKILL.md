@@ -138,9 +138,21 @@ toujours résoudre, cette fois uniquement depuis la source externe.
 
 ### 6. Diagnostiquer un « ça ne résout pas »
 
-Si `hydrate_profile_secret_sources()` renvoie `{}` alors que `hermes secrets <src> status`
-annonce « applied N secrets », le problème est l'environnement passé à la source, pas le mapping.
-Isoler par A/B sur `apply_all` :
+**Lire `enabled` avant le vault.** Des mappings `op://` dans `config.yaml` plus un `op read`
+qui rend une longueur non nulle ne prouvent rien : si `secrets.onepassword.enabled` est
+`false`, `hydrate_profile_secret_sources()` rend `{}` et `key_env` part vide. `hermes secrets
+onepassword status` l'affiche en clair (`Enabled no`, « Run setup to enable ») même quand il
+liste les références. Un warning `key_env … is set but the variable is empty/unset` ou
+`no resolvable api_key` sur un custom provider pointe ici, pas vers un quota.
+
+Ne pas réactiver (`hermes config set secrets.onepassword.enabled true`, racine **et** chaque
+profil) tant que la sonde composée de l'origine n'a pas rendu 200 — voir le diagnostic 302
+ci-dessous. Hydrater des en-têtes CF valides vers une origine morte transforme un fallback
+en 50 ms en attente de timeout (dizaines à centaines de secondes).
+
+Si `enabled` est `true` et que `hydrate_profile_secret_sources()` renvoie `{}` alors que
+`hermes secrets <src> status` annonce « applied N secrets », le problème est l'environnement
+passé à la source, pas le mapping. Isoler par A/B sur `apply_all` :
 
 ```bash
 /opt/hermes/.venv/bin/python -c "
@@ -161,17 +173,37 @@ voir `references/source-scoping-bug.md`.
 ## Diagnostic : 302 sur un provider derrière Cloudflare Access
 
 Un `HTTP 302 Found` sur un endpoint LLM privé (`/v1/models` renvoie du HTML
-Cloudflare) n'est ni un quota ni un bug de modèle : c'est **Cloudflare Access** qui
-redirige vers `*.cloudflareaccess.com/cdn-cgi/access/login`. Cause quasi systématique
-en multi-profils : un profil référence un **item 1Password périmé** pour
-`CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET` (token de service révoqué).
+Cloudflare) n'est ni un quota, ni un plafond de routeur, ni un bug de modèle : c'est
+**Cloudflare Access** qui redirige vers `*.cloudflareaccess.com/cdn-cgi/access/login`.
+Un routeur (Omniroute et assimilés) n'a pas de « quota épuisé » à lire dans ce 302.
+
+Sonder **sans suivre les redirections** (`curl --max-redirs 0`). `urllib`/`requests` suivent
+le 302 et rendent un `200` HTML de login — ça n'est pas un succès d'API. Les
+`custom_providers[].extra_headers` en `${CF_ACCESS_CLIENT_ID}` ne s'étendent que si ces
+variables sont déjà dans l'env du process : source désactivée → en-têtes vides ou
+littéraux → 302 identique à l'appel nu.
+
+Sonde en trois appels, secrets uniquement en variables, jamais imprimés :
+
+| Appel | Signal | Conclusion |
+|---|---|---|
+| Nu | 302 login Access | SSO en place ; clé métier non testée |
+| Bearer / clé métier seule | 302 login Access | Idem — Access intercepte avant l'origine |
+| CF-Access-Client-Id + Secret (± Bearer) → **200** | Token de service + origine OK |
+| Mêmes en-têtes CF → **302** | Token refusé / révoqué / mauvais item |
+| Mêmes en-têtes CF → **timeout, 0 octet** | Aucun statut reçu : token, proxy et origine ne sont pas départagés. Comparer `/api/health`, `/v1/models` et une complétion avec un délai borné plus long ; ne pas réactiver les profils avant un test de génération concluant. |
+
+Cause fréquente en multi-profils d'un 302 *avec* hydrate vraie : un profil référence un
+**item 1Password périmé** pour `CF_ACCESS_CLIENT_ID`/`CF_ACCESS_CLIENT_SECRET`.
 
 Diagnostic sans fuite : comparer les UUID d'item entre profils
 (`grep -n CF_ACCESS /opt/data/profiles/*/config.yaml`), puis tester chaque couple :
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H @/tmp/h \
-  -H "Authorization: Bearer $KEY" https://<hote>/v1/models   # 302 = token refusé, 200 = bon
+curl -s --max-redirs 0 -o /dev/null -w '%{http_code}\n' \
+  -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+  -H "Authorization: Bearer $KEY" https://<hote>/v1/models
 ```
 
 Aligner le profil fautif sur l'UUID utilisé par les profils qui répondent, avec la route

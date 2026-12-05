@@ -46,6 +46,17 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
   porcelain lacks (the cheatsheet lists them).
 - Never report CI green without checking `gh pr checks` yourself; never
   claim merged without verifying `state,mergedAt`.
+- **An API snapshot is not the current state.** Remote state moves while you
+  write: `mergeStateStatus` read at the start of a turn goes stale, and a PR
+  the API said was still open can be merged minutes later. Re-read the PR (and
+  the merge commit) as the LAST step of every status answer, never quote a
+  snapshot from earlier in the conversation. `mergeStateStatus: BLOCKED` with
+  green checks usually means the ruleset saw the commits before the merge,
+  not that the merge failed.
+- **When the user asserts a state, reconcile instead of re-asserting yours.**
+  "It is already merged" against your own snapshot is a signal to re-read, not
+  a claim to defend: fetch `state,mergeStateStatus,mergeCommit` immediately
+  and let the fresh read decide the answer.
 - Read full context before writing: `gh issue view --comments` /
   `gh pr view --comments` — decisions live in threads, not titles.
 - Sweep for duplicates before creating anything:
@@ -55,6 +66,12 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
   `gh api repos/O/R/branches/<base>/protection` (fields `required_signatures`,
   `enforce_admins`, `required_status_checks`). Do this check BEFORE opening the
   PR on a repo you have not pushed to before.
+- **Self-hosted runner queuing is not a CI failure.** When one busy runner
+  serialises every run, later jobs sit `queued` and the finished run reports
+  pending steps (e.g. a post-run step left `pending` while the whole run ended
+  `success`). Read the run/job `conclusion` before calling an interrupted run
+  red, and never report a long queue as a broken merge — it is the same run
+  the merge needed, just not started yet.
 - Local `git commit` + `git push` on such a repo is guaranteed to fail the
   merge: a GitHub App / bot token can never register an SSH or GPG signing key
   (`403` on `POST user/ssh_signing_keys`), so its commits are always unsigned.
@@ -69,6 +86,12 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
   `PUT /repos/O/R/contents/<path>` per file (committer `web-flow`). Either way
   this rewrites history — the old PR becomes obsolete, so open a fresh PR and
   close the blocked one with a pointer comment.
+- Landing a follow-up change after a signed-commit merge: `git fetch && git rebase
+  origin/<default>` in the worktree first, and take the new tip as the API commit's base/PARENT
+  (a stale parent duplicates already-merged content into the diff). Keep any out-of-repo
+  canonical copy in step with the repo copy, edit the canonical then copy it into the worktree
+  before running the harness — two copies that only ever receive one edit are a divergence
+  waiting to be merged.
 - Le garde-fou est installé : `core.hooksPath=/opt/data/git-hooks` (global, tous
   profils) ; son hook `pre-commit` interroge la protection du dépôt GitHub et
   refuse le commit local si `required_signatures` est actif, en renvoyant vers
@@ -97,8 +120,21 @@ Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
   `permissions` field of a repo is not a reliable source for installation tokens.
 - Grant-then-test: after the user changes an App's permissions, re-mint the token
   (drop the cache) before testing, because a token keeps the permissions it was minted with.
+- Verify a merged result by reading `main` itself — the merge commit sha, its
+  verification flag, and the landed content through `repos/O/R/contents/<path>?ref=main`
+  (base64-decoded). A raw.githubusercontent URL returns 404 for a private repo
+  and proves nothing; the contents API is the check that works.
+- Queued CI on a merged commit is not a reason to defer a status: the merge is
+  already the fact. Report the merge and what follows the commit (queued runs)
+  separately, and keep the one action the user owns distinct from what is
+  already done.
 - Two forges, two accounts: GitHub and Gitea are different hosts with different
   credentials. Check the host of every remote before pushing or cloning.
+- **Name the repo, not just the number.** A PR number is only meaningful with
+  its repository: "353" is ambiguous when several repos have PRs open, and the
+  user has to ask which one. Say `owner/repo#n` (or a link) the first time you
+  mention any PR, issue, branch or commit you did not just create in front of
+  them.
 
 ## Verification
 

@@ -8,7 +8,7 @@ platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [Git, Worktree, Isolation, Review, Merge, Multi-Agent]
-    related_skills: [agent-merge-conflict-arbiter, github]
+    related_skills: [github]
 ---
 
 # Git Worktree Workflow
@@ -52,11 +52,32 @@ covers manual/Kanban/review worktrees of the workspace. A rule card lives in
 5. **Deliver working artifacts with evidence, not a summary of findings.** This user pushes
    back on knowledge-only outcomes: when they raise a problem they are asking you to resolve
    it. If a decision is genuinely theirs, state that clearly and still deliver the part you can.
-6. **Push policy is set per repo by the user, not by this default.** When the user has stated a
-   push rule (e.g. the brain vault: commit then push every time, without asking), follow it and
-   do not wait for a go. Without such a rule, hand back the branch and the patch and do not push.
-   A push is the only way the remote stays in sync: an unpushed canonical silently drifts from
-   the other machines that sync the same repo.
+   **Write the result in the reply itself.** Quentin has no access to the server's files: a handoff
+   made only of paths, branches and commit SHAs is unreadable for him. Say what changed, what was
+   verified and how, and the exact undo command — the paths are the evidence, not the message.
+6. **Isolation is explicit, not config-driven.** `worktree: false` is the standing setting at the
+   root and in every profile, because Quentin launches `hermes` from arbitrary directories,
+   including outside any git repo; config-driven isolation makes those sessions unusable (see the
+   `worktree: true` pitfall). The guarantee comes from this skill's procedure — create the worktree
+   yourself before touching a repo — never from the `worktree` config key.
+7. **Quand l'utilisateur écarte une suite possible (pas de PR amont, pas de fork, pas de
+   remontée), la décision s'écrit dans l'artefact lui-même**, pas seulement dans le compte rendu :
+   une note de décision dans le README/UPSTREAM du dossier concerné, et le retrait du mode
+   d'emploi devenu faux. Sans cela, la session suivante re-dérive l'option écartée et propose à
+   nouveau ce qui vient d'être refusé. Le matériel préparé pour cette voie (prompt, script, note)
+   est retiré de la circulation ou explicitement laissé en réserve avec son motif.
+8. **Push policy is set per repo by the user, not by this default.** When the user has stated a
+  push rule (the brain vault: commit then push every time, without asking), follow it and do not
+  wait for a go. Without such a rule, hand back the branch and the patch and do not push. A push
+  is the only way the remote stays in sync: an unpushed canonical silently drifts from the other
+  machines that sync the same repo.
+9. **Name the repository, branch and commit owner in every hand-back.** Quentin works across
+  several repos and forges; a bare "PR #353" or "the branch" forces him to ask which one it was.
+  Write `owner/repo`, the branch, and the remote host on the first mention of each artefact in
+  any report or status answer — and if he asks "de quel dépôt ?", that ambiguity was in the
+  previous report: fix the reference there first, then answer. **When another skill still says a push may be deferred or is
+   "never urgent", that older rule is abrogated — the most recent standing user rule wins, and a
+   stale deferral in a sibling skill is a defect to fix there, not a licence to leave work local.**
 
 ## Procedure
 
@@ -197,14 +218,32 @@ govern them, and how to exercise worktree behaviour from a spawned session.
 - **Protected instruction files need the platform approval path.** If editing `AGENTS.md` or a
   similar protected prompt file is blocked by an approval timeout, stop and ask the user to
   approve the UI prompt; do not retry through shell or another write path, because the guard has
-  explicitly withheld consent. A refusal that instead names a path restriction
+  explicitly withheld consent. Interactive path: draft the exact full new content, show it, get the
+  prompt approved, then re-read the file to confirm the bytes landed, and commit + push immediately
+  (a periodic sync client can otherwise absorb the edit into its own commit). A refusal that instead names a path restriction
   (`outside HERMES_WRITE_SAFE_ROOT`) is not a withheld consent: the repo simply lives outside the
   write-safe root, and the sanctioned path is staging the edit as a script plus `terminal`. Recipe:
   `references/repo-owned-gates.md`.
+- **Un worktree sale fait croire à une dérive dans une PR.** `git diff --stat origin/main` exécuté dans un worktree inclut les éditions **non commitées** laissées par d'autres agents ou par un chantier précédent : attribuer ces fichiers à la PR est une fausse alerte, et elle sera crue tant que personne n'a ouvert le commit. Le contenu réel d'une PR se lit `git diff origin/main...origin/<branche>` (triple point = depuis la base de divergence) plus `git show <head-sha> --stat`. Réflexe avant toute accusation de « hunk hors périmètre » : `git status --short` dans le worktree, puis comparer la branche **poussée**, pas l'arbre de travail.
 - **Do not reuse a sibling worktree whose tree already has unrelated edits.** Copying this task's files onto it overwrites another agent's in-flight work. Create a fresh worktree from the intended base instead.
 - **Never `git reset --hard` a dirty checkout to unblock ff-only.** Uncommitted inbox drains, notes, or sibling edits are destroyed. If a destructive update is refused or would be needed only to simplify the path, switch to a fresh/clean worktree, rebase the agent branch, and push or ff-merge from there; do not ask again for the destructive shortcut.
-- **Genuine collisions between two agents' branches** are not this skill's job: hand them to
-  `agent-merge-conflict-arbiter` so neither side self-adjudicates.
+- **Un `git stash drop` détruit la seule copie du travail non commité.** La séquence à risque est
+  `stash push` → `rebase` → `stash drop` en aveugle : si le contenu réappliqué diffère de ce que
+  le rebase a apporté (une correction ajoutée APRÈS le push), l'entrée abandonnée emporte cette
+  correction. Faire `git stash pop` et laisser l'arbre propre être la preuve que le contenu est
+  déjà dans la base — un pop qui rend un diff vide justifie de laisser tomber l'entrée, pas
+  l'inverse. Après le rebase, `git status --porcelain` doit encore montrer les fichiers attendus
+  avant de toucher au stash.
+- **Une branche locale dont la base a avancé par commit signé via l'API donne une PR en retard et
+  un PARENT invalide.** Quand `main` a bougé par `createCommitOnBranch` (harness
+  `gh-sign-commit`, fusion d'une PR précédente), le `HEAD` local du worktree reste sur l'ancien
+  commit : y appliquer la correction suivante produit un diff qui répète les modifications déjà
+  fusionnées. Donc `git fetch && git rebase origin/main` dans le worktree AVANT de copier ou
+  corriger les fichiers, puis prendre le nouveau sommet de `origin/main` comme base/PARENT du
+  commit signé.
+- **Genuine collisions between two agents' branches** are not this skill's job: do not let either
+  side self-adjudicate. Keep both branches intact, name the conflicting paths and both SHAs in the
+  hand-back, and ask the user which side wins before merging.
 - **Hook files in `.husky/<name>` are not active by default.** `.husky/` ships template scripts
   with a repo, but they only fire after `husky install` sets `core.hooksPath`. Before that, the
   hook files are inert decoration. When deploying a Git safety net (pre-commit guard,

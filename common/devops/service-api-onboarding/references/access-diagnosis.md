@@ -3,9 +3,12 @@
 Sonder en headers AVANT de conclure quoi que ce soit sur l'API elle-même : un status seul ne dit pas si le réseau, le SSO ou le credential est en cause.
 
 ```bash
-curl -s -o /dev/null -w 'code=%{http_code}\n' --max-time 15 https://host/path
-curl -sI --max-time 15 https://host/path          # en-têtes : c'est là qu'est le diagnostic
+curl -s --max-redirs 0 -o /dev/null -w 'code=%{http_code}\n' --max-time 15 https://host/path
+curl -sI --max-redirs 0 --max-time 15 https://host/path   # en-têtes : c'est là qu'est le diagnostic
 ```
+
+Toujours `--max-redirs 0`. `urllib` / `requests` (et `curl -L`) suivent le 302 Access et
+rendent un `200` HTML de login — ça n'est pas un succès d'API.
 
 ## Motifs de mur
 
@@ -13,6 +16,7 @@ curl -sI --max-time 15 https://host/path          # en-têtes : c'est là qu'est
 |---|---|---|
 | `302` vers `*.cloudflareaccess.com/cdn-cgi/access/login` + `www-authenticate: Cloudflare-Access resource_metadata=...` | Politique Cloudflare Zero Trust Access posée sur tout le domaine | Réseau, pas credential |
 | `401`/`403` rendu par l'origine elle-même (pas de redirection SSO) | L'origine est joignable ; c'est le header d'auth qui manque ou est invalide | Credential |
+| En-têtes CF présents → **timeout, 0 octet** (alors que l'appel nu 302 immédiatement) | Access a **accepté** le service token et proxifie vers une origine morte | Origine / conteneur, pas le token |
 
 Le premier motif est **prouvé** sur le domaine du VPS (`<domaine>`) : tout le domaine, y compris `/swagger` et `/api/*`, est derrière Cloudflare Access. Compléter ce tableau au fur et à mesure d'autres murs rencontrés, avec le signal exact qui les identifie.
 
@@ -43,6 +47,7 @@ Lecture du résultat :
 | `200` | Réseau, SSO et credential validés d'un coup |
 | `401`/`403` | Seul cas où la clé métier est réellement en cause |
 | `302` vers `cloudflareaccess.com` | Le Service Token n'est pas reconnu (politique, token révoqué) — la clé métier reste non testée |
+| timeout / 0 octet | Token CF accepté ; l'origine ne répond pas — réparer l'origine **avant** d'hydrater les secrets côté client |
 
 ## Schéma d'auth : le lire, ne pas le deviner
 

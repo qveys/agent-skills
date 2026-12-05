@@ -12,7 +12,8 @@ op item get "<Item>" --vault <Vault> --format json
 ```
 
 `op read` sur une référence `op://` complète n'a pas besoin de `--vault` : la référence
-porte déjà le coffre.
+porte déjà le coffre. Pire : `op read --vault …` est **refusé** (`unknown flag`). Ne pas
+copier les flags de `op item get` sur `op read`.
 
 ## `op` écrit un avis sur stderr : ne jamais fusionner avec `2>&1`
 
@@ -31,6 +32,10 @@ op item get "<Item>" --vault <Vault> --format json 2>&1 | python3 -m json.tool
 
 Même écueil avec `op whoami` : le diagnostic utile est dans la sortie, l'avis dans stderr.
 Rediriger stderr vers `/dev/null` dès qu'un parseur suit, jamais l'inverse.
+
+Ne jamais piper `op … --format json` dans `python3 - <<'PY'` : le heredoc **prend stdin**,
+le JSON est jeté, et le parseur lit le script (ou du vide). Écrire d'abord vers un fichier,
+puis parser ce fichier — ou `python3 -c` sans heredoc.
 
 ## Un service account est souvent en lecture seule
 
