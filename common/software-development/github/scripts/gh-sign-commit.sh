@@ -9,7 +9,9 @@
 #
 # Usage :
 #   REF=refs/heads/<branche> PARENT=<sha-parent> MESSAGE="titre" gh-sign-commit.sh path1 [path2 ...]
-# Les fichiers sont lus depuis le répertoire courant. Affiche sha / verified / committer.
+#   DELETIONS="path1 path2" REF=... PARENT=... MESSAGE=... gh-sign-commit.sh [pathN ...]
+# Les fichiers sont lus depuis le répertoire courant ; DELETIONS liste des chemins à supprimer.
+# Affiche sha / verified / committer.
 # Prérequis : gh authentifié (token de l'App), dépôt courant = repo cible, python3.
 #
 # Le message et les chemins sont passés comme VARIABLES GraphQL (JSON), jamais interpolés dans la
@@ -21,21 +23,27 @@ REF="${REF:-refs/heads/main}"
 PARENT="${PARENT:?PARENT (sha du parent, ex. main) requis}"
 MESSAGE="${MESSAGE:?MESSAGE requis}"
 BRANCH="${REF#refs/heads/}"
-[ "$#" -ge 1 ] || { echo "au moins un chemin requis" >&2; exit 2; }
+[ "$#" -ge 1 ] || [ -n "${DELETIONS:-}" ] || { echo "au moins un chemin (ou DELETIONS) requis" >&2; exit 2; }
 
 REPO_OK="$(gh api "repos/$REPO" --jq .full_name)"
 
-BODY="$(REPO_OK="$REPO_OK" BRANCH="$BRANCH" PARENT="$PARENT" MESSAGE="$MESSAGE" python3 - "$@" <<'PY'
+BODY="$(REPO_OK="$REPO_OK" BRANCH="$BRANCH" PARENT="$PARENT" MESSAGE="$MESSAGE" DELETIONS="${DELETIONS:-}" python3 - "$@" <<'PY'
 import base64, json, os, sys
 query = """mutation($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }"""
 additions = [{"path": p, "contents": base64.b64encode(open(p, "rb").read()).decode()} for p in sys.argv[1:]]
+deletions = [{"path": p} for p in os.environ.get("DELETIONS", "").split() if p]
+file_changes = {"additions": additions}
+if deletions:
+    # Une même mutation ne peut pas ajouter et supprimer le même chemin.
+    paths_added = {a["path"] for a in additions}
+    file_changes["deletions"] = [d for d in deletions if d["path"] not in paths_added]
 variables = {"input": {
     "branch": {"repositoryNameWithOwner": os.environ["REPO_OK"], "branchName": os.environ["BRANCH"]},
     "message": {"headline": os.environ["MESSAGE"]},
     "expectedHeadOid": os.environ["PARENT"],
-    "fileChanges": {"additions": additions},
+    "fileChanges": file_changes,
 }}
 print(json.dumps({"query": query, "variables": variables}))
 PY

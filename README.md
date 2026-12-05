@@ -15,7 +15,9 @@ This repository serves as the central, versioned source of all AI agent skills f
 
 ## Hermes skills
 
-Skills for Hermes agents live under `skills/hermes/<category>/<skill>/`, so Hermes can load only that subtree (`skills.external_dirs`). See [`skills/hermes/README.md`](skills/hermes/README.md).
+Les skills des agents Hermes vivent sous `common/<catégorie>/<skill>/` et `supervision/<skill>/`. C'est ce que les profils chargent via `skills.external_dirs` (`/opt/data/shared-skills/common`, plus `supervision` et `crew` pour le profil `default`).
+
+Une seule arborescence fait foi : `skills/hermes/**` était une copie héritée de l'ancienne disposition, supprimée en décembre 2026 parce que 31 de ses fichiers avaient divergé de `common/` — deux copies valent moins qu'une, la correction devait être faite deux fois.
 
 ## How to add an upstream skill
 
