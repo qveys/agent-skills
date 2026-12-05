@@ -64,13 +64,22 @@ règle pour `checkpoints/store/`.
 ## 3. Corriger sans root
 
 `/opt/hermes` appartient à root et il n'y a ni `sudo`, ni socket Docker, ni
-`patch(1)` dans le conteneur. La règle va dans `store/info/exclude`, puis le
-fichier est verrouillé `0444` : Hermes le réécrit à chaque init, l'écriture
-échoue sur un `OSError` volontairement avalé en `logger.debug`, la règle survit.
+`patch(1)` dans le conteneur : on ne peut pas toucher `DEFAULT_EXCLUDES`.
+
+Deux couches indépendantes, dans **la config locale du store** (que Hermes ne
+neutralise pas — il met `GIT_CONFIG_GLOBAL=/dev/null`, pas `--local`) :
+
+1. **`core.excludesFile` → `store/info/hermes-extra-excludes`.** C'est la couche
+   durable : Hermes réécrit `info/exclude` depuis `DEFAULT_EXCLUDES` à chaque
+   init, mais ne touche jamais `core.excludesFile`. C'est elle qui tient quand le
+   verrou ci-dessous cède.
+2. **La règle dans `store/info/exclude`, verrouillée `0444`.** L'écriture qu'Hermes
+   tente échoue sur un `OSError` volontairement avalé en `logger.debug`. Couvre le
+   cas où quelqu'un remet la config locale à zéro.
 
 ```bash
-/opt/data/bin/nested-store-guard.py apply    # règle + verrou, idempotent
-/opt/data/bin/nested-store-guard.py check    # code 1 si un store est nu
+/opt/data/bin/nested-store-guard.py apply    # deux couches, idempotent
+/opt/data/bin/nested-store-guard.py check    # code 1 si une couche manque
 /opt/data/bin/nested-store-guard.py revert   # rend la main à Hermes
 ```
 
@@ -78,10 +87,16 @@ Le script balaie `/opt/data` **et** `profiles/*` : c'est la leçon de
 `hermes_root()` dans `skill-shadow-audit.py` — un outil lancé depuis un profil
 ne voit que sa propre arborescence.
 
+Il exclut aussi `cache/scratch/` : c'est le TMPDIR du profil, purgé à 24 h, donc
+jamais du contenu de projet — mais 134 Mo de médias et 9 Mo de
+`all_messages.json` photographiés (mesuré sur `compagnon`).
+
 **Vérifier par un vrai checkpoint, pas par la règle.** Créer un dossier avec un
 faux `checkpoints/store/objects/pack.bin` de 300 Ko + un `src/app.py`, appeler
 `CheckpointManager()._take(...)`, puis `git ls-tree` : `src/app.py` doit être
-là, le pack absent.
+là, le pack absent. Le test décisif est de **lever le verrou et d'écraser
+`info/exclude`** avant de prendre le snapshot : si le pack reste dehors, c'est
+`core.excludesFile` qui travaille, pas le `chmod`.
 
 ## 4. Récupérer l'espace déjà perdu
 
@@ -113,6 +128,11 @@ en silence. `check_nested_store` dans `vigie-check.py` (clé
 - Ne pas confondre **volume** et **défaut** : après correction, un store de
   358 Mo est légitime (médias du scratch). Un seuil de taille qui alerte sur du
   travail normal fabrique du bruit et masque le vrai signal.
+- **Un snapshot peut être la seule copie de son contenu.** Avant de le supprimer
+  ou de le réécrire, chercher les fichiers ailleurs : sur `compagnon`, le
+  snapshot de `cache/scratch` contenait 3 138 fichiers dont **2 332 introuvables
+  hors du store** (180 Mo de médias). Le scratch avait été purgé. « C'est du
+  TMPDIR donc c'est jetable » est faux après coup.
 - L'espace est partagé entre snapshots : `du` sur le store ≠ somme des arbres.
 - Un `git gc` dans un store écrit par un agent concurrent peut corrompre :
   vérifier `ps` et les verrous avant `--apply`.
