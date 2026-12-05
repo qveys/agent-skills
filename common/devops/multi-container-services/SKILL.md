@@ -40,12 +40,24 @@ Le conteneur cible ne supervise pas les extensions. Pour qu'un sidecar survive a
 
 Le script de lancement doit être idempotent (ne démarre que si aucun ne tourne dans ce conteneur) et détecter les pidfiles invalides.
 
+## Déploiement par plateforme externe (panneau type ORGO)
+
+Quand l'utilisateur déploie la pile depuis un panneau web qui construit les images puis exécute `docker compose up` :
+
+1. **Sur la plateforme ORGO, ne jamais coder en dur le nom d'une image construite.** Elle renomme les images (`docker.io/<projet>-<service>`), donc le nom du dépôt composé (`monrepo/monservice:1.0`) n'existe pas sur l'hôté. Un script d'administration lit le nom réel dans les labels du conteneur : `docker ps -a --filter label=com.docker.compose.project=<projet>` `--filter label=com.docker.compose.service=<service> --format '{{.Image}}'`, avec le nom de la plateforme comme repli.
+2. **Un service `unhealthy` au premier déploiement est un gate, pas un bug de compose.** Si le service dépend d'un volume à initialiser (config, politique, secrets), il refuse de démarrer et toute la chaîne `depends_on: service_healthy` échoue. Corriger le compose ne change rien ; exécuter la procédure d'initialisation sur l'hôté.
+3. **Faire porter le diagnostic par le service lui-même.** Le message d'erreur au démarrage doit nommer la commande exacte à lancer (« volume de politique absent : exécuter <script> init … ») : le journal du panneau devient auto-suffisant, sans devinette côté agent.
+4. **Diagnostiquer par les logs du service, pas par le message d'échec de la pile.** « dependency failed to start: X is unhealthy » nomme le service en amont ; la cause est dans `docker logs` de ce service (erreur de config fichier manquant, schéma refusé).
+5. **Journal de déploiement identique re-collé : le fix sous-jacent n'a pas été exécuté.** Ne pas re-diagnostiquer : vérifier que l'étape d'initialisation sur l'hôté a bien tourné, puis redéployer.
+6. **Les fichiers gérés sur l'hôté (RUNBOOK, scripts d'administration) alignés sur le nom réel de l'image**, sinon la restauration et l'audit visent une image absente.
+
 ## Pièges
 
 - **Pidfile inter-conteneurs.** Un `sidecar.pid` écrit dans un conteneur désigne un PID sans rapport dans l'autre. Un script qui tue le pidfile hérité peut tuer un process étranger. Vérifier que le PID correspond à un process Python exécutant le bon script dans ce conteneur, sinon ignorer le pidfile.
 - **Détection par port trop agressive.** Après un kill, le kernel garde le port en TIME_WAIT. Un script qui détecte le port occupé et refuse de redémarrer peut être bloqué indéfiniment. Préférer la détection par pidfile valide + vérification que le process est vivant.
 - **Health check avec pattern JSON rigide.** `grep -q '"status":"ok"'` échoue sur `{"status": "ok", ...}` (espace après `:`). Utiliser `grep -qE '"status"\s*:\s*"ok"'` pour être tolerant des espaces JSON.
 - **Kill d'un pidfile périmé.** Si le pidfile contient un PID mort (crash non nettoyé), le script peut tenter de killer un PID inexistant et continuer comme si tout était bon. Toujours vérifier que le PID est vivant (`kill -0`) avant de considérer le pidfile valide.
+- **Tester un script shell qui pilote Docker** avec un faux binaire créé au `tmp_path` : il journalise ses arguments dans un fichier et sort en 1 sur les appels à vérifier (`image inspect`), en 0 ailleurs ; injecté via `env={"PATH": f"{tmp_path}:/usr/bin:/bin"}` et invoqué par son chemin absolu (le garde-fou de /workspace refuse les chemins relatifs des commandes shell).
 
 ## Références
 
