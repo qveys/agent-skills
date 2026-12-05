@@ -53,6 +53,8 @@ Quand l'utilisateur déploie la pile depuis un panneau web qui construit les ima
 
 ## Pièges
 
+- **Ne jamais embarquer un conteneur Hermes dans le compose d'un projet.** L'agent d'un projet est un *profil* du Hermes existant de l'hôte (`hermes profile create <nom> --no-alias --no-credentials`), jamais une seconde instance (image `nousresearch/hermes-agent`). Le profil est absorbé par la passerelle multiplexée (même PID dans `profiles/<nom>/gateway.lock`) : c'est voulu. Le service du projet doit alors être joignable depuis le conteneur Hermes, qui n'est pas sur les réseaux du projet et n'atteint pas l'hôte directement ; il atteint le tailnet (`*.ts.net:443`). Ce chemin réseau élargit l'accès : le faire valider.
+
 - **Pidfile inter-conteneurs.** Un `sidecar.pid` écrit dans un conteneur désigne un PID sans rapport dans l'autre. Un script qui tue le pidfile hérité peut tuer un process étranger. Vérifier que le PID correspond à un process Python exécutant le bon script dans ce conteneur, sinon ignorer le pidfile.
 - **Détection par port trop agressive.** Après un kill, le kernel garde le port en TIME_WAIT. Un script qui détecte le port occupé et refuse de redémarrer peut être bloqué indéfiniment. Préférer la détection par pidfile valide + vérification que le process est vivant.
 - **Health check avec pattern JSON rigide.** `grep -q '"status":"ok"'` échoue sur `{"status": "ok", ...}` (espace après `:`). Utiliser `grep -qE '"status"\s*:\s*"ok"'` pour être tolerant des espaces JSON.
