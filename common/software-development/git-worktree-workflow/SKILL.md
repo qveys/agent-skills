@@ -156,6 +156,9 @@ govern them, and how to exercise worktree behaviour from a spawned session.
   message validator before committing rather than after.
 - Some validators also enforce variety across consecutive commits (emoji pools): read the last
   subject first (`git log --format=%s -n 1`) and draft a message that differs from it.
+- **Default convention for Quentin's repos: `<emoji> <type>(<portée>): <description>`, emoji
+  different from the previous commit's, from the FIRST commit.** Rules, enforcement kit and Gitea
+  notes: `references/commit-convention.md`.
 - When the user's git identity is unknown, commit with a neutral author and tell them to amend
   it before publishing.
 
