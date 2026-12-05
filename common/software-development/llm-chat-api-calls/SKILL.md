@@ -1,6 +1,6 @@
 ---
 name: llm-chat-api-calls
-description: "Use when calling an OpenAI-compatible LLM chat API robustly, or debugging an LLM gateway/router (provider keys, budgets, fail-closed)."
+description: "Use when calling an LLM chat API or debugging a gateway."
 version: 1.0.0
 author: Hermes Agent
 license: MIT

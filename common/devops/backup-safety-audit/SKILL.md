@@ -1,6 +1,6 @@
 ---
 name: backup-safety-audit
-description: "Use when creating or deleting a merge/sync backup. Clean up your own backup once the merge is proven."
+description: "Use when creating or deleting a backup. Clean up your own."
 version: 1.2.0
 author: Hermes Agent
 license: MIT
