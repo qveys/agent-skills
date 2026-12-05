@@ -168,3 +168,5 @@ graphify-out/
 .tokensave
 .aider*
 .codegraph/
+# ignore env files by any name (local copies hold op:// references only)
+*.env
