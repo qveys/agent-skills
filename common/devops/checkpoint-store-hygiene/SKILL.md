@@ -88,8 +88,9 @@ Le script balaie `/opt/data` **et** `profiles/*` : c'est la leçon de
 ne voit que sa propre arborescence.
 
 Il exclut aussi `cache/scratch/` : c'est le TMPDIR du profil, purgé à 24 h, donc
-jamais du contenu de projet — mais 134 Mo de médias et 9 Mo de
-`all_messages.json` photographiés (mesuré sur `compagnon`).
+jamais du contenu de projet — mais photographié quand même : sur `compagnon`,
+un snapshot de 3 138 fichiers / 378 Mo, dont 134 Mo sous `cache/media` et 9 Mo de
+`cache/all_messages.json`.
 
 **Vérifier par un vrai checkpoint, pas par la règle.** Créer un dossier avec un
 faux `checkpoints/store/objects/pack.bin` de 300 Ko + un `src/app.py`, appeler
@@ -97,6 +98,12 @@ faux `checkpoints/store/objects/pack.bin` de 300 Ko + un `src/app.py`, appeler
 là, le pack absent. Le test décisif est de **lever le verrou et d'écraser
 `info/exclude`** avant de prendre le snapshot : si le pack reste dehors, c'est
 `core.excludesFile` qui travaille, pas le `chmod`.
+
+> ⚠️ **Ce test ne se fait que sur un store jetable.** Sur un store de production,
+> si `core.excludesFile` ne prenait pas (git ancien, chemin erroné), le snapshot
+> photographierait le store et créerait exactement la récursion qu'on veut
+> éviter. Construire le store de test dans `/opt/data/cache/scratch/` et le
+> supprimer après.
 
 ## 4. Récupérer l'espace déjà perdu
 
@@ -129,10 +136,11 @@ en silence. `check_nested_store` dans `vigie-check.py` (clé
   358 Mo est légitime (médias du scratch). Un seuil de taille qui alerte sur du
   travail normal fabrique du bruit et masque le vrai signal.
 - **Un snapshot peut être la seule copie de son contenu.** Avant de le supprimer
-  ou de le réécrire, chercher les fichiers ailleurs : sur `compagnon`, le
-  snapshot de `cache/scratch` contenait 3 138 fichiers dont **2 332 introuvables
-  hors du store** (180 Mo de médias). Le scratch avait été purgé. « C'est du
-  TMPDIR donc c'est jetable » est faux après coup.
+  ou de le réécrire, chercher les fichiers ailleurs, par couple (nom, taille) :
+  sur `compagnon`, le snapshot de `cache/scratch` contenait 3 138 fichiers, et
+  **1 766 d'entre eux (178 Mo) n'existaient nulle part hors du store**. Le
+  scratch avait été purgé. « C'est du TMPDIR donc c'est jetable » est faux après
+  coup.
 - L'espace est partagé entre snapshots : `du` sur le store ≠ somme des arbres.
 - Un `git gc` dans un store écrit par un agent concurrent peut corrompre :
   vérifier `ps` et les verrous avant `--apply`.
