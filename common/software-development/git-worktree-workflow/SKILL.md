@@ -169,6 +169,11 @@ govern them, and how to exercise worktree behaviour from a spawned session.
   author's blind spots. Prefer a model from another provider than the author (Kanban card with
   `model`/`provider`): subagents from `delegate_task` inherit the parent model, so a
   same-model reviewer shares its blind spots and burns the same quota.
+- **Gitea repo shipping `scripts/pr.sh` (`qveys/mailboxes`): open and merge only through it**
+  (`pr.sh open "<titre>" corps.md`, then `pr.sh merge <N>` after review OK). Never hand-rolled
+  `curl` or scratch scripts: they let a refused commit slip through (PR #10 merged without its
+  last commit) and skip the squash-title check (PR #8, 101 chars). Non-zero exit = nothing merged;
+  fix the cause and rerun. Procedure and Gitea pitfalls: `references/gitea-pr.md`.
 - **CI check with the GitHub bot:** `gh run list --branch <branch> --json status,conclusion,headSha`
   and match `headSha` to `gh pr view <n> --json headRefOid`; the checks/status/branch-protection
   APIs may return 403 for the integration token while Actions reads work.
