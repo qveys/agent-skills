@@ -280,3 +280,10 @@ sources:
     destination: vendor/cloudflare-security-audit-skill/security-audit
     commit: c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
     syncedAt: 2026-10-21T22:49:33.116Z
+  impeccable:
+    repo: pbakaus/impeccable
+    ref: main
+    path: .agents/skills/impeccable
+    destination: vendor/pbakaus-impeccable/impeccable
+    commit: 2c8eadfe116fd49e53ac8bc7e0b90495758335e5
+    syncedAt: 2026-12-06T16:08:24.118Z
