@@ -279,3 +279,10 @@ sources:
     path: skills/productivity/writing-for-agents
     destination: vendor/mattpocock-skills/writing-for-agents
     enabled: true
+
+  - id: impeccable
+    repo: pbakaus/impeccable
+    ref: main
+    path: .agents/skills/impeccable
+    destination: vendor/pbakaus-impeccable/impeccable
+    enabled: true
