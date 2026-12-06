@@ -27,6 +27,48 @@ BRANCH="${REF#refs/heads/}"
 
 REPO_OK="$(gh api "repos/$REPO" --jq .full_name)"
 
+# Symlinks (mode 120000) : createCommitOnBranch n'a pas de champ « mode » et écrirait la cible
+# comme un fichier régulier. Si un chemin est un lien symbolique, on passe par l'API Git Data
+# (blobs -> tree -> commit -> mise à jour de la ref) ; GitHub signe aussi ces commits d'App.
+HAS_LINK=0
+for p in "$@"; do [ -L "$p" ] && HAS_LINK=1; done
+if [ "$HAS_LINK" = 1 ]; then
+  REPO_OK="$REPO_OK" PARENT="$PARENT" MESSAGE="$MESSAGE" BRANCH="$BRANCH" DELETIONS="${DELETIONS:-}" python3 - "$@" <<'PY'
+import base64, json, os, subprocess, sys
+R = "repos/" + os.environ["REPO_OK"]
+def gh(path, data=None, method="GET"):
+    a = ["gh", "api", path, "-X", method] + (["--input", "-"] if data is not None else [])
+    p = subprocess.run(a, input=json.dumps(data) if data is not None else None, capture_output=True, text=True)
+    if p.returncode:
+        sys.exit("ÉCHEC API Git Data (%s) : %s" % (path, p.stderr.strip()))
+    return json.loads(p.stdout)
+parent = os.environ["PARENT"]
+head = gh(f"{R}/git/ref/heads/{os.environ['BRANCH']}")["object"]["sha"]
+if head != parent:
+    sys.exit(f"ÉCHEC : la branche est à {head[:7]}, PARENT={parent[:7]} (base périmée)")
+base_tree = gh(f"{R}/git/commits/{parent}")["tree"]["sha"]
+entries = []
+for path in sys.argv[1:]:
+    if os.path.islink(path):
+        blob = gh(f"{R}/git/blobs", {"content": os.readlink(path), "encoding": "utf-8"}, "POST")
+        mode = "120000"
+    else:
+        blob = gh(f"{R}/git/blobs", {"content": base64.b64encode(open(path, "rb").read()).decode(), "encoding": "base64"}, "POST")
+        mode = "100755" if os.access(path, os.X_OK) else "100644"
+    entries.append({"path": path, "mode": mode, "type": "blob", "sha": blob["sha"]})
+added = {e["path"] for e in entries}
+for d in os.environ.get("DELETIONS", "").split():
+    if d not in added:
+        entries.append({"path": d, "mode": "100644", "type": "blob", "sha": None})
+tree = gh(f"{R}/git/trees", {"base_tree": base_tree, "tree": entries}, "POST")
+commit = gh(f"{R}/git/commits", {"message": os.environ["MESSAGE"], "tree": tree["sha"], "parents": [parent]}, "POST")
+gh(f"{R}/git/refs/heads/{os.environ['BRANCH']}", {"sha": commit["sha"]}, "PATCH")
+v = commit.get("verification", {})
+print(json.dumps({"sha": commit["sha"][:7], "verified": v.get("verified"), "reason": v.get("reason"), "committer": "GitHub" if v.get("verified") else "?"}))
+PY
+  exit $?
+fi
+
 BODY="$(REPO_OK="$REPO_OK" BRANCH="$BRANCH" PARENT="$PARENT" MESSAGE="$MESSAGE" DELETIONS="${DELETIONS:-}" python3 - "$@" <<'PY'
 import base64, json, os, sys
 query = """mutation($input: CreateCommitOnBranchInput!) {
