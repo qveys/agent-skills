@@ -169,12 +169,20 @@ govern them, and how to exercise worktree behaviour from a spawned session.
   author's blind spots. Prefer a model from another provider than the author (Kanban card with
   `model`/`provider`): subagents from `delegate_task` inherit the parent model, so a
   same-model reviewer shares its blind spots and burns the same quota.
+- **Gitea repo shipping `scripts/pr.sh` (`qveys/mailboxes`): open and merge only through it**
+  (`pr.sh open "<titre>" corps.md`, then `pr.sh merge <N>` after review OK). Never hand-rolled
+  `curl` or scratch scripts: they let a refused commit slip through (PR #10 merged without its
+  last commit) and skip the squash-title check (PR #8, 101 chars). Non-zero exit = stop: if it
+  failed during the merge call, check `merged` on the PR first (Gitea can merge despite an HTTP
+  error), otherwise fix the cause and rerun. Procedure and Gitea pitfalls: `references/gitea-pr.md`.
 - **CI check with the GitHub bot:** `gh run list --branch <branch> --json status,conclusion,headSha`
   and match `headSha` to `gh pr view <n> --json headRefOid`; the checks/status/branch-protection
   APIs may return 403 for the integration token while Actions reads work.
 - **Order dependent PRs:** merge the root-cause fix before a threshold/noise PR that depends on
   it, so the alert keeps signalling until the cause is gone.
-- From the canonical checkout: `git merge --ff-only <branch>`, only once the gate above is met.
+- Repos without a PR script (local or direct-push branches): from the canonical checkout,
+  `git merge --ff-only <branch>`, only once the gate above is met. A protected branch merged
+  through PRs (`qveys/mailboxes`: `scripts/pr.sh`) never takes a local merge.
 - A `--ff-only` merge needs the canonical branch to still be an ancestor of the agent branch.
   If the remote default moved, **rebase the agent branch onto `origin/<default>` in the clean worktree first**, then ff-merge into a canonical that is an ancestor of that rebased tip.
 - If the canonical working tree has **unrelated uncommitted work**, do not `reset --hard` it. Push the rebased tip from the clean worktree (`git push origin HEAD:<default>` when HEAD descends from `origin/<default>`), or update only the ref after a successful remote ff.
@@ -191,7 +199,8 @@ govern them, and how to exercise worktree behaviour from a spawned session.
   means the canonical already has it. Preserve non-zero trees as a WIP commit on their branch
   first (`--no-verify` when a repo hook blocks the transient mid-task state; the WIP is local
   and reversible), then `git worktree remove --force <path>`. Untracked artifacts regenerable
-  from sources are expendable; keep all branches afterwards — dropping them is a separate,
+  from sources are expendable; keep all branches afterwards (exception: a branch whose PR is
+  confirmed squash-merged, `merged: true`, may be deleted locally) — dropping others is a separate,
   reviewed decision. Verify with `git worktree list` and the branch list.
 
 ## Pitfalls
