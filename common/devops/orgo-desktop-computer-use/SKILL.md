@@ -35,10 +35,19 @@ Conséquences : `list_apps` et `list_windows` renvoient 0 par construction, `DIS
 4. Chrome s'ouvre sur « New Tab » avec la barre d'adresse active : `type` l'URL suivie de `\n`, toujours `delivery_mode=foreground`, puis `wait` 3 s et `capture`.
 5. Un fichier local se charge par `file:///chemin` : le bureau lit le même volume `/opt/data` (vérifié avec une maquette HTML dans `/opt/data/cache/scratch/`).
 
+## Réglages du bureau : jamais à chaud seulement
+
+Un réglage fait en session (xfconf-query, ~/.config/gtk-3.0, fond d'écran, relance de Chrome avec un flag) ne survit PAS au redémarrage du conteneur du bureau (SUPPOSÉ : $HOME de `agent` non persistant, à confirmer). Le fond écrit dans /opt/data/cache/scratch est en plus purgé après 24 h.
+
+- Pour tout changement durable (mode sombre, fond, thème, flags Chrome) : ne pas bricoler à chaud. Passer par le dépôt/l'image du bureau et livrer un prompt à un agent qui a accès au dépôt et à Docker, avec preuve par redémarrage réel.
+- Un essai à chaud reste permis pour montrer un rendu, mais annoncer « temporaire, perdu au redémarrage » et noter les valeurs d'origine (ThemeName=Xfce, xfwm4=Default, fond=/usr/share/backgrounds/wallpaper.jpg) avant de toucher.
+- Ne jamais coder en dur le nom du moniteur (monitorVNC-0) dans une config durable.
+
 ## Pièges
 
 - Desktop arrêté : le plugin relance tout seul (fichier `/opt/data/.orgo/start-request`, jusqu'à 120 s). Attendre, ne pas diagnostiquer avant.
 - Erreur persistante « Operation refused or named desktop unavailable » : le relais est côté hôte ORGO, hors de portée de l'agent. Dire quoi vérifier côté hôte, ne rien réinitialiser.
 - Bandeau Chrome « --no-sandbox » : bénin.
+- Le dock peut être masqué par la fenêtre Chrome : ouvrir le Terminal par le menu « Applications » (haut gauche, ≈ (60,14)), entrée « Terminal Emulator ». Ce terminal est un autre conteneur que celui de l'agent : lui faire écrire ses sorties dans /opt/data/cache/scratch/ pour les lire.
 - Fenêtre Chrome sur la moitié gauche de l'écran : pour voir 390 px de large, réduire le zoom ou utiliser une page responsive plutôt que redimensionner.
 - La capture de `shop_browser_exec` (fenêtre de 780 px) est un complément, mais ne remplace pas le bureau quand Quentin demande « ton bureau ».
