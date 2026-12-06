@@ -89,190 +89,190 @@ sources:
     ref: main
     path: skills/engineering/ask-matt
     destination: vendor/mattpocock-skills/ask-matt
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:37.877Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:23.127Z
   diagnosing-bugs:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/diagnosing-bugs
     destination: vendor/mattpocock-skills/diagnosing-bugs
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:38.734Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:24.827Z
   grill-with-docs:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/grill-with-docs
     destination: vendor/mattpocock-skills/grill-with-docs
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:39.525Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:26.483Z
   triage:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/triage
     destination: vendor/mattpocock-skills/triage
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:40.382Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:28.077Z
   improve-codebase-architecture:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/improve-codebase-architecture
     destination: vendor/mattpocock-skills/improve-codebase-architecture
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:41.138Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:29.602Z
   setup-matt-pocock-skills:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/setup-matt-pocock-skills
     destination: vendor/mattpocock-skills/setup-matt-pocock-skills
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:41.952Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:31.289Z
   tdd:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/tdd
     destination: vendor/mattpocock-skills/tdd
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:42.765Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:32.903Z
   to-spec:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/to-spec
     destination: vendor/mattpocock-skills/to-spec
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:43.571Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:34.471Z
   to-tickets:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/to-tickets
     destination: vendor/mattpocock-skills/to-tickets
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:44.358Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:35.973Z
   wayfinder:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/wayfinder
     destination: vendor/mattpocock-skills/wayfinder
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:45.213Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:37.510Z
   implement:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/implement
     destination: vendor/mattpocock-skills/implement
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:45.978Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:38.912Z
   implement-spec:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/implement-spec
     destination: vendor/mattpocock-skills/implement-spec
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:46.790Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:40.458Z
   prototype:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/prototype
     destination: vendor/mattpocock-skills/prototype
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:47.571Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:42.086Z
   research:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/research
     destination: vendor/mattpocock-skills/research
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:48.352Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:43.642Z
   domain-modeling:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/domain-modeling
     destination: vendor/mattpocock-skills/domain-modeling
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:49.131Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:45.221Z
   codebase-design:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/codebase-design
     destination: vendor/mattpocock-skills/codebase-design
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:50.101Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:46.827Z
   code-review:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/code-review
     destination: vendor/mattpocock-skills/code-review
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:50.872Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:48.450Z
   pr:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/pr
     destination: vendor/mattpocock-skills/pr
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:51.855Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:50.056Z
   retro:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/retro
     destination: vendor/mattpocock-skills/retro
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:52.632Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:51.669Z
   wizard:
     repo: mattpocock/skills
     ref: main
     path: skills/engineering/wizard
     destination: vendor/mattpocock-skills/wizard
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:53.395Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:53.212Z
   grill-me:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/grill-me
     destination: vendor/mattpocock-skills/grill-me
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:54.134Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:54.825Z
   grilling:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/grilling
     destination: vendor/mattpocock-skills/grilling
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:54.879Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:56.297Z
   handoff:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/handoff
     destination: vendor/mattpocock-skills/handoff
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:55.712Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:57.796Z
   teach:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/teach
     destination: vendor/mattpocock-skills/teach
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:56.457Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:46:59.557Z
   to-questionnaire:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/to-questionnaire
     destination: vendor/mattpocock-skills/to-questionnaire
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:57.242Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:47:01.140Z
   wait-what:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/wait-what
     destination: vendor/mattpocock-skills/wait-what
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:58.044Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:47:02.737Z
   writing-for-agents:
     repo: mattpocock/skills
     ref: main
     path: skills/productivity/writing-for-agents
     destination: vendor/mattpocock-skills/writing-for-agents
-    commit: abeeaf95660ba9e8b7c753eb38f441ca707a8823
-    syncedAt: 2026-11-22T02:15:58.769Z
+    commit: c31e1691f9d22911b0819d8bf8e4624fdf190a9f
+    syncedAt: 2026-12-06T15:47:04.182Z
   security-audit-cloudflare:
     repo: cloudflare/security-audit-skill
     ref: main
