@@ -9,7 +9,7 @@ description: "Aligner une skill du profil sur sa source workspace."
 
 Dans le runtime Hermes, les skills du vault ne se dupliquent jamais : un **seul symlink de dossier** `/opt/data/shared-skills/common/vault` pointe vers l'unique source du workspace (`/workspace/brain/.agents/skills`). Tous les profils le chargent par `skills.external_dirs` (`/opt/data/shared-skills/common`). Plus de copie, plus de dérive possible. Pour qu'un profil ne voie pas toutes les skills du vault, on les masque dans sa `config.yaml` (`skills.disabled`), on ne multiplie pas les liens. Seules les skills propres au profil (catégories `apple`, `creative`, `research`…) restent des vrais répertoires.
 
-Déclencheurs : l'utilisateur signale qu'une procédure qu'il a déjà corrigée réapparaît, ou une skill du crew va être suivie pour une tâche à écriture.
+Déclencheurs : l'utilisateur signale qu'une procédure qu'il a déjà corrigée réapparaît, qu'une skill nouvellement publiée n'apparaît pas dans Hermes, ou une skill du crew va être suivie pour une tâche à écriture.
 
 Une copie en retard est plus dangereuse qu'une skill absente : l'agent applique une procédure déjà remplacée, sans aucun signal, et l'utilisateur découvre l'écart en la voyant à l'œuvre.
 
@@ -110,6 +110,7 @@ Un dossier réel (non lien) dont le nom existe dans `.agents/skills` est une cop
 - Vérifier après la copie, pas avant : recompter les écarts une fois le `sync` passé, car le compte d'avant ne dit rien de ce qui a échoué en route.
 - Tester un script de synchronisation sur une copie jetable de l'arborescence avant de le lancer sur le profil vivant : la copie écrase sans confirmation, et un bug de boucle ne se voit qu'en exécution.
 - Sous `set -euo pipefail`, un `grep` ou `grep -v` qui ne conserve aucune ligne sort en code 1 et tue la boucle avant l'action correctrice : terminer ces pipelines par `|| true`.
+- Un skill rangé dans `vendor/` du dépôt shared-skills reste invisible pour tous les profils, quel que soit son contenu : `skills.external_dirs` ne liste que `common/`. Exposer le skill en committant un symlink `common/<nom-exposé> -> ../vendor/<source>` (mode `120000`, le harnais `gh-sign-commit` le gère), jamais en copiant dans `common/`, qui recréerait une seconde source à resynchroniser. Le vendor reste la source unique (mise à jour pilotée par `sources.yaml`/`sources.lock.yaml`), `common/` n'est qu'une vitrine. Après fusion, vérifier que le skill est listable (`hermes skills list | grep <nom>`) et que le chemin est bien un lien (`ls -l common/<nom>`, ou mode `120000` dans `git ls-tree`) : un skill qu'on croit publié mais resté dans `vendor/` est invisible sans aucune erreur.
 
 ## Quand déléguer
 
