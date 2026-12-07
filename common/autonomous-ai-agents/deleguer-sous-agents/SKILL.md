@@ -50,6 +50,15 @@ Le dispatcher **refuse au spawn** tout `workspace_path` qui n'est pas déjà à 
 
 Une carte créée avec un chemin invalide est à **bloquer immédiatement** (`kanban_block`) plutôt qu'à laisser épuiser ses spawns : le body est immuable, la carte ne peut pas être corrigée sur place.
 
+## Fichiers protégés (`SOUL.md`, `AGENTS.md`) : proposer, ne pas écrire
+
+Un `SOUL.md` (ou tout fichier d'instructions d'agent protégé) exige une approbation humaine interactive qu'un worker Kanban ne peut pas obtenir : l'écriture expire et la carte se bloque (`l'approbation d'écriture a expiré sans réponse`), alors que le texte était prêt.
+
+- Le body demande au worker d'écrire sa proposition dans `/workspace/_inbox/<profil>/SOUL.proposed.md` (seul fichier autorisé en écriture), jamais dans `SOUL.md`. L'orchestrateur relit, vérifie l'absence de secret et applique lui-même.
+- Sauvegarder d'abord l'ancienne version dans `/workspace/archives/<AAAA-MM-JJ>-<objet>/<profil>.SOUL.md`, avant toute écriture.
+- Donner au worker un budget de lecture borné pour `state.db` (`substr(content,1,300)`, `LIMIT 25`, sorties < 3000 caractères, ~8 requêtes) et une proposition < 2 500 octets en un seul `write_file` : sinon sortie tronquée.
+- Un lot de réécritures sur 6+ profils : limiter la concurrence (`kanban.max_in_progress`), épingler `model` + `provider` après essai à blanc.
+
 ## Un body auto-suffisant
 
 Le worker ne voit que le body de sa carte. Y mettre, en clair :
