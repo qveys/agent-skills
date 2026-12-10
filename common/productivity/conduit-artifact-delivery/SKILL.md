@@ -1,6 +1,6 @@
 ---
 name: conduit-artifact-delivery
-description: "Use when a chat on Conduit must deliver a file, page or preview."
+description: "Use when delivering a file, page or preview in Conduit."
 version: 1.0.0
 author: Hermes Agent
 license: MIT
