@@ -21,12 +21,12 @@ Dans Conduit (iPhone/iPad), Quentin n'a pas accès au disque du serveur. Un livr
 
 | Interdit comme seul livrable | Pourquoi |
 | --- | --- |
-| Chemin local (`/opt/data/...`, `/workspace/...`) | Inaccessible depuis le téléphone ; Conduit masque d'ailleurs les chemins (📎 + nom) |
+| Chemin local **hors de la racine lisible** (`/opt/data/...`, caches du profil : `cache/scratch`, `image_cache`…) | Conduit masque le chemin (📎 + nom) et la route fichiers répond 403 : « Impossible d'ouvrir ce fichier ». Un chemin sous la racine lisible (`/workspace`) est le seul qui s'ouvre — voir la section suivante |
 | `::preview{file="..."}` (directive Hermes Desktop) | Ne rend que sous Desktop ; Conduit l'affiche en `🗂 Page` sans contenu garanti |
 
 ## Où doit vivre le fichier livré (vérifié le 10/12/2026)
 
-Conduit ouvre une pièce jointe par les routes fichiers de Hermes (`/api/fs/download`, `read-data-url`, `read-text`). Sur cette installation le tableau de bord est verrouillé sur une racine — `HERMES_DASHBOARD_FILES_ROOT=/workspace` — et ces routes répondent **403 `Path is outside the managed read boundary`** pour tout fichier hors de `/workspace`. `/api/media` ne sert que des images (415 sinon). Résultat constaté : la pièce jointe s'affiche (📎), l'appui donne **« Impossible d'ouvrir ce fichier »**.
+Conduit ouvre une pièce jointe par les routes fichiers de Hermes (`/api/fs/download`, `read-data-url`, `read-text`). Sur cette installation le tableau de bord est verrouillé sur une racine — `HERMES_DASHBOARD_FILES_ROOT=/workspace` (variable d'environnement de ce serveur ; le défaut du code, sans elle, est `/opt/data`) — et ces routes répondent **403 `Path is outside the managed read boundary`** pour tout fichier hors de `/workspace`. `/api/media` ne sert que des images (415 sinon). Résultat constaté : la pièce jointe s'affiche (📎), l'appui donne **« Impossible d'ouvrir ce fichier »**.
 
 Mesures du 10/12/2026, sur le serveur vivant, authentifié :
 `/opt/data/profiles/compagnon/cache/scratch/test-conduit.txt` → 403 sur les trois routes ; la même copie sous `/workspace/_inbox/default/conduit/test-conduit.txt` → 200, `Content-Disposition: attachment; filename="test-conduit.txt"`, SHA-256 identique.
