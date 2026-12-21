@@ -28,7 +28,7 @@ Quand l'objectif d'une discussion est atteint et vérifié (preuve réelle), la 
 
 `conduit_chat_done` n'existe que dans les sessions ouvertes depuis l'app Conduit. En session desktop (ex. greffier), `tool_search` n'a renvoyé que `conduit_create_discussion` et `drive_preview` : le dire tel quel, ne jamais prétendre avoir clos le fil, et signaler à Quentin que la clôture reste à faire depuis une session Conduit.
 
-Relance dans une discussion déjà marquée terminée (si `conduit_chat_done` est disponible, voir ci-dessus ; sinon la réouverture se fait depuis une session Conduit) : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié.
+Relance dans une discussion déjà marquée terminée : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié. Si `conduit_chat_done` est absent (session desktop, voir ci-dessus), la réouverture n'est pas possible ici : le signaler à Quentin.
 
 ## Exemples
 
