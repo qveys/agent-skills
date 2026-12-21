@@ -1,0 +1,24 @@
+---
+name: conduit-discussions
+description: Use when opening Conduit Discussions or bot work.
+---
+# Conduit : choisir le bon fil
+
+Avant de créer, reprendre ou déléguer une conversation, identifier où Quentin veut la retrouver. Cette règle vaut pour tous les profils, dans les limites de leur rôle et des consignes du salon.
+
+| Demande | Destination | Critère de réussite |
+|---|---|---|
+| « Discussion », nouvelle conversation indépendante, fil de chantier à retrouver | Onglet « Discussions » | Fil autonome visible et réouvrable dans cet onglet |
+| Tâche technique ponctuelle en arrière-plan | « Travail de ce bot » si autorisé | Travail identifié, résultat vérifié puis résumé dans le fil d’origine |
+| Groupe ou salon explicitement demandé | Hors de l’onglet « Discussions » | Vérifier séparément les possibilités de groupe et les participants autorisés |
+
+1. Dans l’interface de Quentin, l’onglet « Discussions » ne permet pas de créer de groupe. Une Discussion est un fil individuel avec un seul bot. Ne jamais demander « individuel ou collectif ? » pour cet onglet. Plusieurs chantiers signifient plusieurs fils individuels, pas un groupe. Vérifier les doublons auprès du bon profil dans la bonne catégorie. Réutiliser le bon fil sauf demande explicite d’un nouveau. Un travail du même nom ne remplace jamais une Discussion.
+2. Pour une Discussion, utiliser uniquement une fonction disponible et documentée de création de conversation ordinaire. Préparer un titre par chantier, un objectif, le responsable, le contexte autorisé, la prochaine étape et la preuve attendue. Ne pas importer de récit privé ni inventer de message de Quentin. Créer le fil ne vaut pas mandat d’exécution.
+3. Vérifier le classement dans « Discussions » par l’interface ou une liste officielle qui distingue les types. Un identifiant de session, un lien, un statut `done` ou un retour `queued` ne suffit pas. Donner le lien vérifié ou distinguer « créé, visibilité non vérifiée » de « non créé ». Après un délai ou un échec incertain, relire avant toute nouvelle tentative.
+4. Si la création ordinaire est indisponible, signaler le blocage et fournir le titre et le premier message prêts à utiliser. Ne jamais substituer `work_start`, `work_send`, une carte Kanban, un salon ou une écriture directe en base. Ne pas déplacer, supprimer ou archiver un ancien travail sans autorisation.
+
+## Exemples
+
+- « Lance une Discussion pour gérer Grafana » : chercher un fil autonome Grafana dans Discussions. Si absent et création possible, le créer et vérifier son emplacement. Une carte W intitulée Grafana ne convient pas.
+- « Vérifie les captures en arrière-plan » : travail ponctuel autorisé, pas de nouvelle Discussion implicite. Rapporter le résultat dans le fil demandeur.
+- « Crée un groupe dans Discussions » : expliquer que cet onglet ne le permet pas. Ne rien créer ailleurs sans accord. Ne jamais publier un historique privé dans un groupe.
