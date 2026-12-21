@@ -45,6 +45,24 @@ Un fichier laissé à la racine par un travail terminé ailleurs n'est pas un ra
 2. **Archiver avec un dossier daté** : `mkdir -p /workspace/archives/<AAAA-MM-JJ>-<objet>/ && mv <fichier> /workspace/archives/<AAAA-MM-JJ>-<objet>/`. Contenu différent d'une archive existante pour le même objet → **nouveau dossier daté**, jamais d'écrasement : l'ancien snapshot est la trace de l'état antérieur.
 3. **Revérifier** : `workspace-audit.py --quiet` doit sortir 0 **en silence** (sans `--quiet`, il imprime un en-tête et « RAS » même quand tout est propre). Ne pas compter `ls /workspace | wc -l` : des zones déclarées peuvent ne pas exister sur disque.
 
+## Purge de péremption (archives, .tmp, .worktrees)
+
+Outil : `brain/.agents/tools/purge-workspace.py` (dry-run par défaut, `--apply` pour agir, `--only archives|tmp|worktrees`), lancé chaque jour à 08:30 par le job cron `default · workspace-purge` via le wrapper `workspace-purge.sh` (copie dans `/opt/data/scripts/`, à recopier après recréation du conteneur). **Mode réel actif depuis le 21/12/26** (`/opt/data/workspace-purge.mode` contient `apply`) ; supprimer ce fichier = retour au dry-run. Journal : `/workspace/.tmp/purge-logs/last.log`, **sans notification Telegram** (choix de Quentin).
+
+Règles retenues (les changer = décision de Quentin) :
+- `archives/AAAA-MM-JJ-*` : âge lu dans le NOM du dossier (le mtime est faussé par les copies) ; > 30 j → `archives/.corbeille/`, purge définitive 14 j après (manifeste JSON) ; `.keep` dans le dossier = jamais purgé. Poser `.keep` sur toute archive citée par le vault. Restaurer = `mv archives/.corbeille/<dossier> archives/` avant J+14.
+- `.tmp/*` : mtime le plus récent de l'ARBRE > 7 j (le mtime du dossier seul ignore le contenu).
+- `.worktrees/*` : `git worktree remove` sans `--force`, seulement si propre **sans fichier ignoré** (`status --ignored`), aucun commit non poussé, fusionné dans la branche par défaut, inactif > 14 j ; jamais `rm -rf`, branche locale conservée.
+- Manifeste corbeille illisible ou à valeur `null` : la purge définitive est sautée, le fichier est renommé `.manifest.corrompu-<ns>.json`, le reste de la purge continue.
+- Le message « SCRATCH VIEUX » de `workspace-audit.py` ne supprime rien : seul cet outil purge.
+
+Leçons de mise au point :
+- **Tester sur un faux workspace** sous `/workspace/.tmp/<session>/` via `PURGE_WORKSPACE`, jamais `--apply` sur le vrai pour essayer. Dates : `os.utime` dans un script Python (le garde-fou lit `touch -d '40 days ago'` comme des chemins).
+- `git status` rafraîchit l'index : lancer git avec `--no-optional-locks` et ne pas mesurer l'inactivité d'un worktree sur `index`.
+- Un `git status --porcelain` sans `--ignored` juge « propre » un worktree qui contient des `.env` ou des données locales : `git worktree remove` les détruit.
+- Un nom lu dans un manifeste (`../x`, chemin absolu) ne se passe jamais à `rmtree` sans vérifier `resolve().parent == corbeille`.
+- Revue indépendante : 2 tours ont été nécessaires (4 bloquants au premier). Cadrer la consigne avec les zones de perte de données et un faux workspace de test.
+
 ## Pièges du garde-fou (analyse statique de la commande)
 
 Le garde-fou lit le texte de la commande **avant** exécution, sans shell :
