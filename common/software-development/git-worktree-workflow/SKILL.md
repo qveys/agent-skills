@@ -231,6 +231,8 @@ govern them, and how to exercise worktree behaviour from a spawned session.
 - **Fix a script's test scaffold in the same change.** Scaffolds usually recreate the branch
   name the script assumed, so leaving them behind means the suite tests a repo that no longer
   resembles the real one and stays green over the bug.
+- **`qveys/agent-skills` : check `housekeeper` rouge « Tip is N commit(s) behind master » = branche en retard**, pas un vrai échec (une autre PR a été fusionnée entre-temps). Remède sans forcer : `gh api -X PUT repos/qveys/agent-skills/pulls/<n>/update-branch`, puis relancer la revue neutre sur la NOUVELLE tête (SHA relu = SHA de la PR) et attendre la CI. Pour l'éviter : `git fetch` et partir du sommet de `mirror/master` juste avant d'ouvrir la PR.
+- **Clone `/opt/data/shared-skills` : `common/<cat>/<skill>` est un lien symbolique vers `skills/<skill>`.** `git add common/...` échoue (« beyond a symbolic link ») : passer par `skills/<skill>/...`. Le clone est souvent sale (travaux d'autres sessions) : jamais de `reset --hard` ni de commit local dedans ; créer un worktree sur `mirror/master`, appliquer l'édition, publier par `gh-sign-commit` + PR. Un `reset --hard` y a déjà effacé des modifs d'autres sessions (restaurées de justesse depuis l'autostash).
 - **Never delete the shell's own working directory.** Removing the directory you are standing in
   breaks later relative-path commands; `cd` somewhere valid first.
 - **Ephemeral checkouts eat deliverables.** When the workspace or install tree can be rebuilt,
