@@ -206,6 +206,7 @@ govern them, and how to exercise worktree behaviour from a spawned session.
 ## Pitfalls
 
 - **`qveys/agent-skills` : jamais de push direct sur `master`.** Le dépôt impose PR, 2 contrôles CI et commits signés (push direct refusé, GH013). Procédure : worktree isolé depuis `origin/master`, commit signé via `gh-sign-commit`, PR, **revue indépendante** (sous-agent neutre) puis CI verte ; la fusion n'est actée qu'après ces deux preuves (`gh pr merge --auto --squash`). Un commit local seul n'est pas une publication.
+- **La revue indépendante se lance d'office dès l'ouverture d'une PR**, sans que Quentin la demande (règle 21/12/26) : sous-agent neutre en lecture seule, verdict OK + CI verte avant fusion. Relancer la revue si la tête de la PR change.
 
 - **Worktree setup writes into the canonical checkout.** Creating a tree appends `.worktrees/`
   to the canonical repo's `.gitignore`, which contradicts a read-only-reference workflow.
