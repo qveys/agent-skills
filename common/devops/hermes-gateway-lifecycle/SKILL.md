@@ -121,7 +121,7 @@ $HERMES_HOME/hooks/<nom>/
   (elle interrompt la session en cours).
 - `hermes gateway restart` **refuse** quand des sessions vivantes seraient interrompues (il les liste avec
   leur pid). Ne pas contourner de soi-même : rendre la commande `hermes gateway restart --yes`, dire que
-  le chat en cours sera coupé, attendre le GO, puis vérifier le nouveau pid (`hermes gateway status`, `ps`).
+  le chat en cours sera coupé, attendre le GO, puis vérifier le nouveau pid (`hermes gateway status`, `ps`). Quand Quentin ordonne explicitement le forçage (ex. pour que des cartes Kanban tournent), arrêter d'abord toute boucle de retry en tâche de fond, lancer `--yes` via `terminal(background=true, notify=true, persist_on_release=true)` (une commande de fond sans `persist_on_release` est tuée avec la session, code -9), puis traiter les cartes Kanban interrompues par le redémarrage (voir `kanban-orchestration`, réglages de concurrence).
 - Un changement de config lu au démarrage (ex. `hosted_rooms.discussion.max_rounds` / `max_messages`,
   plafonds des groupes de bots) n'est actif qu'après ce redémarrage : écrire la clé avec
   `hermes config set <clé> <valeur>` (sauvegarde de `config.yaml` avant), relire la valeur effective avec le
