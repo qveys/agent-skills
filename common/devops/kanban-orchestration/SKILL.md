@@ -69,7 +69,19 @@ Quand des cartes doivent écrire dans un projet commun (fiches, corpus), préven
 
 Avant de canonicaliser un outil partagé, observer un worker réel (journal de run, commentaires de carte) pour figer la chaîne qu'il utilise effectivement, pas celle qu'on imagine.
 
+**Carte de relecture ou d'audit en lecture seule : passer `workspace_kind: scratch` explicitement.** Sur un board rattaché à un projet (ex. `brain`), `kanban_create` retombe sur `worktree` (branche dédiée) même si la carte n'écrit rien dans le dépôt. Le corps cite alors les chemins absolus du vault à lire et le seul dossier de sortie (`/workspace/_inbox/<profil>/`). 
+
+### 2c. Relecture exhaustive par lots
+
+1. Inventorier les fiches et le volume de leurs sources avant de découper par catégorie. Confier à `relecture` la lecture intégrale en lecture seule. Pour les fiches Personne, exiger un verdict motivé par fiche sur la cohérence du récit, la pertinence et la traçabilité des faits. Séparer fond et forme, signaler les sources absentes et distinguer faits, observations, inférences et appréciations.
+2. Séparer organisation, lectures bornées, consolidation puis éventuelles corrections autorisées. Donner à chaque lot un critère de clôture autonome, une clé d’idempotence stable et un livrable distinct. Réserver l’exigence de couverture globale à la consolidation : un contrôle de clôture en `goal_mode` peut refuser un rapport partiel et retenir la suite si elle dépend de ce même contrôle.
+3. Après chaque lot, vérifier les verdicts uniques dans les livrables et les comparer à l’inventaire par code. Distinguer organisation, démarrage et verdicts : ni une carte `done` d’organisation ni un segment lu ne vaut fiche jugée. Pour les sources volumineuses, la reprise et la comparaison de corpus, suivre `references/chain-dispatch-mapping.md`.
+4. **Regrouper les notifications par catégorie, sauf blocage.** Ne pas répondre aux succès intermédiaires par un accusé de réception. Consigner les curseurs dans le registre et transmettre un seul bilan par catégorie : couverture, verdicts, reste et décision éventuelle. Sur alerte, relire la carte et son dernier run avant de signaler un blocage actif : un retry peut déjà avoir abouti. Distinguer ce silence conversationnel du filtrage du transport : ne déclarer celui-ci actif qu’après vérification distincte des succès et des blocages. Ne jamais couper les alertes pour réduire le bruit.
+5. Pour les audits de Compagnon, séparer les propositions de correction des non-conformités établies, les réserves à examiner sans correction automatique et les verdicts provisoires des notes ouvertes. Attendre la comparaison des corpus avant toute proposition de modification du profil ; préparer un lot ne vaut pas autorisation de l’appliquer.
+
 ### 3. Rédiger la carte
+
+Pour un projet multi-profils, cadrer d’abord les décisions avec Quentin, puis créer toutes les cartes avec leurs dépendances en une seule passe idempotente. Répéter dans chaque corps un bloc commun avec les décisions figées, les interdits et les STOP. Router chaque profil selon sa description (`profile.yaml`) et ses restrictions. Pour un profil qui n’agit que sur demande explicite, écrire ce mandat borné dans la carte.
 
 Pour un nouveau projet, créer d'abord le dossier de travail, puis le board dédié avec un `default_workdir` explicite. Ne jamais changer le board courant global simplement pour créer ou vérifier des cartes : passer `--board <slug>` à chaque commande, afin de préserver les autres flux.
 
@@ -103,9 +115,20 @@ Quand l'objectif est de refaire un corpus avec contrôle de rigueur, planifier l
 - Le corps lecteur doit nommer la source, le SHA attendu, le template associé (`knowledge/books/TEMPLATE.md` ou `knowledge/transcripts/TEMPLATE.md`), `tools/` (notamment scripts d'audit dédiés `tools/audit_transcript_fiches.py`), `STRUCTURE.md`, `IDEA.md` et `AGENTS.md`. Il doit aussi imposer la clôture Git de la fiche : vérifier `git status --short`, ne jamais utiliser `git add .`, stage uniquement la fiche cible, lancer `python3 tools/test_pre_commit_hook.py` et `git diff --check`, puis faire un commit dédié (`docs(knowledge): add pass2 fiche <sha12>` ou `docs(transcripts): add fiche <sha12>`) ; si la fiche existe déjà sans modification, ne pas créer de commit vide et le signaler dans le handoff. Le corps réviseur doit lister les critères de rejet (sections manquantes, couverture textuelle/pages qui ne somme pas, placeholders, citations non sourcées, hypothèses non réfutables, erreurs ASR non signalées) et exiger l'usage de `kanban_request_changes` plutôt que `kanban_block` en cas de non-conformité documentaire pour permettre le retour automatique au lecteur. Le corps stratège doit nommer `knowledge/strategy/TEMPLATE.md` et produire `knowledge/synthesis/sha256-<hash>.synthesis.md` sans règle exécutable ; il doit aussi imposer la clôture Git de la synthèse : vérifier `git status --short`, ne jamais utiliser `git add .`, stage uniquement le fichier de synthèse, lancer `python3 tools/test_pre_commit_hook.py` et `git diff --check`, puis faire un commit dédié ; si la synthèse existe déjà sans modification, ne pas créer de commit vide et le signaler dans le handoff.
 - La carte finale de consolidation thématique reconstruit `knowledge/guidelines/` à partir des synthèses validées et prépare seulement des hypothèses/playbooks documentaires sous `knowledge/strategy/`, jamais un statut `simulation` ou `active réelle` sans validation explicite de l'utilisateur.
 
+### 3b. Choisir le modèle de CHAQUE carte avant création (obligatoire)
+
+Ne jamais créer un lot de cartes sur le modèle par défaut des profils : Quentin attend un modèle choisi par tâche et une variété réelle entre les modèles du provider actif.
+
+1. Inventorier d'abord les modèles réellement disponibles chez le provider (`cliproxyapi-hub` ici) : catalogue `/v1/models` du provider ou `fallback_providers` de `config.yaml`. Ne jamais citer un modèle non vu dans cet inventaire.
+2. Classer chaque carte : mécanique / lecture-agrégat (modèle léger), synthèse-architecture-migration sensible (modèle frontier), revue ou recette indépendante (modèle d'une **autre famille** que l'auteur relu).
+3. Passer `model`/`provider` à la création (`create_task(..., model_override=, provider_override=)` ou `hermes kanban set-model <id> <modèle> --provider <provider>` sur une carte existante non démarrée).
+4. Annoncer dans le compte rendu le tableau carte → modèle → motif. Relire `model_override` des cartes pour le prouver.
+
+Pourquoi : sans cela, tout tourne sur le même modèle (coût, quotas 429, relecture non neutre).
+
 ### 4. Créer, puis VÉRIFIER la prise en charge
 
-Ne jamais conclure « carte créée » = « travail lancé ». Vérifier d'abord l'état réel du gateway avec `hermes gateway status`; s'il est déjà actif, ne pas le redémarrer. Attendre au moins un intervalle de dispatcher (embarquée dans le gateway, 60 s, verrou singleton) plus le démarrage du worker, puis lire la ligne de tâche (`status`, `current_run_id`, `last_failure_error`) **et** le journal de run par tâche :
+Ne jamais conclure « carte créée » = « travail lancé ». Si les cartes d’un nouveau board restent `ready` sans log, compter les cartes `running` sur tous les boards et les comparer à `max_in_progress` dans `gateway.log`. Un plafond global saturé par un autre board explique l’attente sans erreur. Le signaler et proposer le réglage, sans le modifier. Vérifier d'abord l'état réel du gateway avec `hermes gateway status`; s'il est déjà actif, ne pas le redémarrer. Attendre au moins un intervalle de dispatcher (embarquée dans le gateway, 60 s, verrou singleton) plus le démarrage du worker, puis lire la ligne de tâche (`status`, `current_run_id`, `last_failure_error`) **et** le journal de run par tâche :
 
 ```bash
 tail -20 "$KANBAN_ROOT/kanban/logs/<task_id>.log"        # board default
@@ -177,7 +200,9 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
 - **`sqlite3` CLI n'est pas dans le PATH par défaut** sur les images minimales. Utiliser Python `sqlite3.connect('file:.../kanban.db?mode=ro', uri=True)` depuis n'importe quel venv qui a sqlite3 (tous).
 - **Les tâches Kanban et les fiches disque sont deux sources indépendantes qui divergent.** Le board ne reflète pas forcément l'état du filesystem (fiches manquantes, fiches orphelines). Avant de compter des « livres lus » ou des « fiches produites », croiser les deux : tâches `assignee='lecteur'` title LIKE 'Lire et documenter%' (113) vs fichiers `sha256-*.md` dans `knowledge/books/` (89). Les titres des tâches nécessitent une normalisation : retirer les suffixes `(reprise)`, `[DOUBLON]`, `[FICHE EXISTE]` avant de dédoublonner, sinon on compte des lectures multiples comme des livres distincts. Les fiches sur disque peuvent aussi utiliser des en-têtes variés (`# Fiche de lecture`, `# Fiche documentaire`, `# Fiche de connaissance`, `# Fiche de recherche`) — ne pas filtrer uniquement sur `# Fiche de lecture` pour le décompte.
 - **Débloquer une carte de lecture alors qu'une fiche existe déjà au chemin canonique écrase le travail existant.** Toujours croiser `book_id` ↔ `knowledge/books/<sha256>.md` avant un `kanban_unblock` ; en cas de doute, ajouter un commentaire qui pointe vers la consolidation au lieu de débloquer.
-- **`rc=0 protocol violation` a trois causes distinctes — le diagnostic dépend de l'existence du livrable.**
+- **`rc=0 protocol violation` : distinguer démarrage, interruption et expiration du claim.** Lire les événements, les journaux du run et contrôler le livrable. Pour toute reprise, appliquer `kanban-batch-recovery` : SQLite en lecture seule, transitions par les outils Kanban uniquement. Les anciennes recettes SQL ci-dessous sont retirées : ne pas les exécuter.
+
+<details><summary>Exemples obsolètes interdits : ils contournent les dépendances et la validation</summary>
 
   **Cause 1 — worktree (cf < 5s, même profil pour toutes les cartes).** Le worker tente un worktree, échoue hors-dépôt, sort en rc=0 sans rien faire. Corriger `worktree: false` dans le profil, puis SQL reset en masse.
 
@@ -191,7 +216,7 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
   fiche_dir = '<projet>/knowledge/books'
   fiches = {f for f in os.listdir(fiche_dir)
             if f.startswith('sha256-') and '_atomic' not in f}
-  conn = sqlite3.connect(db)
+  conn = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
   cur = conn.cursor()
   cur.execute("""
       SELECT id, body, status FROM tasks
@@ -220,7 +245,7 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
   fiche_dir = '<projet>/knowledge/books'
   fiches = {f for f in os.listdir(fiche_dir)
             if f.startswith('sha256-') and '_atomic' not in f}
-  conn = sqlite3.connect(db)
+  conn = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
   cur = conn.cursor()
   for tid in ['t_XXXX', 't_YYYY']:
       cur.execute(
@@ -256,7 +281,7 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
   ```python
   import sqlite3
   db = '<KANBAN_ROOT>/kanban/boards/<board>/kanban.db'
-  conn = sqlite3.connect(db)
+  conn = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
   cur = conn.cursor()
   # Identifier : même erreur + 2+ échecs consécutifs
   cur.execute("SELECT id FROM tasks WHERE status='blocked' AND assignee='<profile>' AND consecutive_failures >= 2")
@@ -273,7 +298,7 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
   db = '<KANBAN_ROOT>/kanban/boards/<board>/kanban.db'
   fiche_dir = '<projet>/knowledge/books'
   fiches = {f for f in os.listdir(fiche_dir) if f.startswith('sha256-') and '_atomic' not in f}
-  conn = sqlite3.connect(db)
+  conn = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
   cur = conn.cursor()
   cur.execute("SELECT id, body, status FROM tasks WHERE assignee='<profile>' AND status IN ('running','blocked')")
   for tid, body, status in cur.fetchall():
@@ -287,9 +312,34 @@ Quand ces trois signaux concordent, ne pas attendre passivement : remonter à l'
   conn.close()
   ```
   Coupler ce fix avec un nettoyage des processus zombies (`ps aux | grep hermes`) pour s'assurer qu'aucun vieux worker ne tourne encore sur la carte.
+</details>
+
 - **Doublon silencieux dans un dispatch en batch.** Quand on crée N cartes en parallèle depuis une liste `(filename, sha256)`, deux cartes pour le même `sha256` peuvent être créées par erreur (par exemple deux paths équivalents dans l'inventaire, ou deux tentatives). Le mapping `out/<dispatch>_map.json` avec `(sha256 → [task_ids])` permet de détecter les collisions par clé après-coup — toujours indexer par hash et trier, et inspecter les entrées où la liste dépasse 1.
 - **Hermes venv ≠ project venv.** Le venv de l'app hermes (`/opt/hermes/.venv`) ne contient ni pypdf, ni pypdfium2, ni pdfplumber — utiles pour vérifier les PDF. Pour lire un PDF côté orchestrateur, utiliser `<projet>/.venv/bin/python` (qui contient ces paquets après installation selon la skill `trading-pdf-reading`, locale au profil qui la porte).
 - **`block_task` ne modifie pas un blocage existant.** Pour rafraîchir la raison d'une carte déjà `blocked`, utiliser `add_comment`. `block_task` exige un état `running` ou `ready` et retourne silencieusement `False` sinon.
+
+## Revue de board : trier, archiver, relancer
+
+Pour passer en revue des boards (cartes bloquées, périmées, en erreur), procéder en lecture seule d'abord, puis agir sur validation :
+
+1. Lire tous les boards (`hermes kanban boards list`), puis par SQLite `mode=ro` les cartes `blocked/todo/ready/running` avec `last_failure_error` et le dernier commentaire. Proposer un tableau décision par carte (archiver / garder / relancer / question) et obtenir un GO avant d'agir.
+2. Archiver = `hermes kanban comment <id> "<motif>" --author hermes` puis `hermes kanban archive <id>`. Le commentaire d'abord : le motif reste lisible, le statut ne dit rien. Une boucle de 10 cartes dépasse le timeout de 180 s (chaque appel recharge les secrets 1Password) : lancer par lots de ~12 avec `timeout` élevé.
+3. Une carte remplacée (`Remplacée par t_x`), vide, ou dont les enfants ont été annulés s'archive. Une carte dont la cause est levée se relance après avoir vérifié l'état réel du worktree (`git status`, remise sur `origin/main`) et le prérequis (PR mergée ?).
+4. **Retirer le parent d'une carte (`unlink`) la repromeut et lance un worker.** Si la carte attend une décision humaine, ce run se rebloque seul en `needs_input` : lire son motif avant d'annoncer qu'elle est bloquée pour une autre raison.
+5. Le garde-fou `workspace-guard` lit un `>` dans le texte d'un commentaire shell comme une redirection : écrire « supérieur à » ou « plus de N » dans les commentaires passés en argument.
+6. Avant de créer des cartes filles à partir d'une liste d'alertes ou de tâches validée, comparer chaque élément à l'existant sur `origin/main` (`git grep` des `uid`/métriques) : des éléments déjà couverts ne donnent pas de carte, on le dit à l'utilisateur.
+7. **Rester dans le périmètre nommé par l'utilisateur.** Ne pas sonder une machine, un port ou un service qu'il n'a pas désigné (même pour « vérifier » un commentaire de worker) : si un accès manque, exposer les voies possibles en tableau et demander laquelle. Une machine qu'il déclare hors de portée de l'agent s'écrit telle quelle dans les cartes concernées.
+8. **Énoncer un blocage « secret manquant » par consommateur et par source**, pas par machine : quel conteneur lit la clé, où elle existe aujourd'hui, qui peut la recréer. Un raccourci du type « la machine X doit fournir la clé » est faux quand la clé sert à un service tiers et attire une correction. Annoter ensuite chaque carte de la chaîne avec ce constat pour que le prochain worker ne repose pas la question.
+9. **Une carte « terminée » n'est pas une PR fusionnée.** Une carte `done` dont le livrable est une PR reste à vérifier sur GitHub (`gh pr view` : état, CI, base) avant de la déclarer close ; le contenu n'est sur `main` qu'après la fusion. Contrôler aussi que le worktree de la carte existe encore avant d'y corriger quoi que ce soit : il est nettoyé à la clôture, en recréer un depuis la branche distante.
+10. Une carte livrable stocké dans `/workspace/_inbox/` n'est pas durable : le dossier est nettoyé hors de tout journal. Déposer les propositions à valider dans `/workspace/.tmp/<session>/` ou dans un dépôt versionné, et vérifier que le fichier existe encore juste avant de l'appliquer.
+11. **Épingler le modèle d'une carte qui échoue sur son fournisseur par défaut** : la carte bloquée par un rejet de credential ou de modèle (« exit 78 ») se relance avec `hermes kanban set-model <id> <modèle> --provider <fournisseur>`, après un commentaire de cadrage (motif, fournisseur choisi) puis `unblock`. Vérifier la carte relue (`kanban show`) : le champ `model_override` porte le choix, pas un nom de provider séparé.
+12. **Une carte qui produit une PR reste ouverte côté livraison jusqu'à la fusion.** Si la PR est empilée sur une autre, tracer l'ordre de fusion dans un commentaire des deux cartes ; à la fusion, commenter chaque carte avec la PR et le SHA de fusion, puis constater qu'elle est `done`.
+13. **Auditer tous les boards, pas seulement le courant, et classer avant de proposer.** `hermes kanban boards list` d'abord (un board peut apparaître entre deux revues), puis lecture seule de chaque base (`references/board-audit-readonly.md`). Trois paquets : travail en cours à laisser (cartes de lot de 0 à 3 jours, sous-lots d'un verdict déjà rendu : ne pas redispatcher à contenu inchangé), cartes qui attendent une action de Quentin, cartes à décider. Le tableau de décisions ne porte que les deux derniers. Pourquoi : archiver ou relancer un lot en cours casse un travail que personne n'a signalé.
+14. **Une chaîne bloquée sur un artefact d'entrée disparu (captures, exports) ne se débloque pas en changeant de modèle.** Vérifier d'abord que le fichier cité dans le motif de blocage existe (`ls`). Proposer deux sorties : régénérer l'artefact, ou archiver toute la chaîne (racine et enfants). Si la régénération passe par la session navigateur connectée de Quentin (Chromium pilotable par DevTools, absent du conteneur), c'est lui qui l'ouvre : ne lancer ni navigateur ni capture sans son accord. Vérifier aussi les chemins par défaut du script de capture (dépôt déplacé) avant de le proposer. Quand il a ouvert l'application sur le bureau ORGO, le port DevTools vit dans l'autre conteneur : sonder `127.0.0.1:<port>` avant de lancer le script CDP, et si le port est fermé passer par `computer_use` (skill `orgo-desktop-computer-use`), en notant que l'écran ne donne que des vues de 1920x1080, donc plusieurs prises par dashboard et des cartes filles à réécrire avec les nouveaux noms de fichiers. Voie préférée dès que le plugin `grafana-image-renderer` est installé (`/render` répond 200 en `image/png` ; sans plugin il répond 500) : `scripts/render_capture.py` du skill `grafana-dashboard-review`, qui ne demande ni navigateur ni accord de Quentin. Cloudflare rejette le client `urllib` (403, code 1010) alors que `curl` passe avec les mêmes en-têtes. Un `/render` sur un `uid` inexistant répond 200 avec une page « Dashboard not found » : contrôler chaque PNG (taille identique et suspecte, `/api/search`) avant de le confier à une carte. Avant de débloquer la racine d'une chaîne, compter ses runs (`select count(*) from task_runs where task_id=?`) et lire le dernier `worker_result` : une carte déjà échouée des dizaines de fois sur une autre cause (fournisseur vision sans vision, voir `kanban-worker-dispatch`) se rebloque à l'identique même quand l'artefact manquant est régénéré ; diagnostiquer la cause réelle avant de promettre que la chaîne repart.
+15b. **Un message vocal sans transcription se lit avec le STT de Hermes**, pas en demandant à Quentin de le réécrire : `from tools.transcription_tools import transcribe_audio` (venv `/opt/hermes`, `sys.path` sur `/opt/hermes`), appelé sur le fichier de `/opt/data/attachments/`. Si aucun fournisseur n'est disponible, voir la règle 7 de `hermes-secret-sources`.
+15. **Quand une carte attend la réponse de Quentin, recopier dans la réponse la question et les éléments à juger** (il n'a pas accès aux fichiers serveur) ; dire sur quelle carte sa réponse sera postée et quelles cartes elle débloque. Un « voir le commentaire 329 » ne lui permet pas de répondre.
+17. **Comparer à `origin/main`, jamais au checkout du disque, avant de déclarer un écart dépôt/déploiement.** Le checkout d'un dépôt de travail peut avoir des dizaines de commits de retard : deux dashboards « absents » et quatre « inconnus » étaient des suppressions et ajouts déjà fusionnés. `git fetch`, puis `git ls-tree -r origin/main` / `git show origin/main:<fichier>` et `git log origin/main -- <fichier>` pour dater la cause. Ne poster aucun constat « non déployé » dans des cartes avant ce contrôle ; si un commentaire faux est déjà posté, ajouter un rectificatif sur chaque carte touchée (l'historique ne se corrige pas) avec l'état vrai, les chemins à jour, et ce qui ne doit plus être cherché. Un nombre figé dans un titre ou un corps de carte (« 16 dashboards ») se relit au moment de la création.
+16. **Base résiduelle hors `kanban/boards/`** : un ancien `<KANBAN_ROOT>/boards/<slug>/kanban.db` d'un projet retiré n'apparaît plus dans `boards list`. Compter les lignes de toutes ses tables, puis la déplacer dans `/workspace/archives/<AAAA-MM-JJ>-board-<slug>/` au lieu de la supprimer.
 
 ## CLI `hermes kanban` : boards et réglages de concurrence
 
@@ -369,6 +419,7 @@ Ne **jamais** exécuter la suppression ou le renommage automatiquement : prépar
 - [ ] Le board dédié existe et les commandes de création/lecture le ciblent explicitement.
 - [ ] Les cartes d'architecture ou de contrat précèdent les cartes d'implémentation dépendantes.
 - [ ] L'assignee correspond à un profil qui existe réellement.
+- [ ] Chaque carte porte un `model_override` choisi (léger / frontier / autre famille pour les revues), visible par `kanban show`.
 - [ ] Le profil a de quoi tourner (`config.yaml` + `.env`).
 - [ ] `workspace_kind` / `workspace_path` sont valides dans le conteneur de la dispatcher.
 - [ ] La carte porte décisions, voies mortes prouvées, critères vérifiables, chemins vus par le worker.
@@ -381,6 +432,7 @@ Ne **jamais** exécuter la suppression ou le renommage automatiquement : prépar
 ## Voir aussi
 
 - `references/chain-dispatch-mapping.md` — schéma du mapping lecteur→stratège, détection de doublons, procédure de reprise depuis l'artefact.
+- `references/board-audit-readonly.md` — schéma SQLite des boards et script d'audit en lecture seule (cartes ouvertes, âge, dernier commentaire, liens, motif de blocage).
 - `references/post-dispatch-cleanup-script.md` — outil `kanban_post_dispatch.py` qui matérialise l'archivage et le hash-check, conventions de marqueurs dans les commentaires, diagnostic d'un `rc=0` récurrent.
 - Skill `hermes-plugin-env-config` — environnement de plugins, topologie multi-conteneurs, contrat d'extension WebUI.
 - Skill `sdlc-review` (si présente dans le profil) — verdict sur un handoff reçu dans la voie review.
