@@ -7,6 +7,8 @@ description: "Use when a push to main hits a stale Gitea .lock."
 ## Symptôme
 `git push origin main` ou fusion de PR par l'API (HTTP 409) : `cannot lock ref 'refs/heads/main': Unable to create '.../<repo>.git/./refs/heads/main.lock': File exists` (souvent aussi `HEAD.lock`). Les pushes vers d'autres branches passent.
 
+Autre panne à ne pas confondre : push en `HTTP 524` / `PROTOCOL_ERROR` sans message de verrou → voir `references/push-timeout-524.md`.
+
 ## Diagnostic (lecture seule)
 1. Charger l'accès 1Password : `set -a; . /opt/data/.op.env; set +a` (sinon `op` est muet).
 2. Confirmer : `git push origin main` deux fois à 45 s d'écart ; `git ls-remote origin refs/heads/main` ne bouge pas.

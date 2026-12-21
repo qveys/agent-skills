@@ -22,28 +22,34 @@ Répond à 3 questions : **A** la notification est-elle réelle, **B** est-elle 
   - `Hermes Cloudflare Service Token` → `username` = Client-Id, `credential` = Client-Secret
 - Le service account 1Password exige `--vault Hermes` sur `op item get`.
 - Helper : `scripts/gq` (sélectionne `scripts/gq.<profil>.env` selon `HERMES_HOME`, sans repli vers un autre profil) → `scripts/gq.sh`. Les `.env` ne contiennent que des références `op://`.
-- Profils : `default` → compte `sa-1-hermes` ; `vigie` → item `Grafana Hermes Token` (le seul qui existe ; `Grafana Vigie Token` n'existe pas, ne pas l'attendre). Accès `op` du profil : sourcer `$HERMES_HOME/.op.env` (OP_SERVICE_ACCOUNT_TOKEN) avant tout `op`, sinon « No accounts configured » faussement.
+- Profils : `default` → compte `sa-1-hermes` ; `vigie` → item `Grafana Hermes Token` (le seul qui existe ; `Grafana Vigie Token` n'existe pas, ne pas l'attendre). Utiliser `gq_get` ci-dessous dans Bash : le sous-shell exporte les variables vers `op run` sans laisser l’authentification dans le shell appelant. Utiliser le helper du profil courant et une requête encodée dans `Q`, jamais de secret dans la commande ou la sortie.
 - Un profil = un compte de service + son propre `gq.<profil>.env` (audit Grafana distinct, révocation indépendante) ; ne pas réutiliser le jeton d'un autre profil.
-- Toute nouvelle prise d'accès : prouver le moindre privilège devant Quentin (lecture `200`, tentatives d'écriture folders/dashboards/alert-rules → `403`) avant de s'en servir. Ne jamais appeler un endpoint qui écrit ou envoie (ex. test de contact point).
+- Vérifier les droits Viewer avec les métadonnées autorisées en GET. Ne pas tenter d’écriture pour prouver un refus : si les droits ont changé, la sonde pourrait réussir. Ne jamais déclencher un test d’envoi.
 
 ```bash
 S=/opt/data/shared-skills/supervision/alert-verify/scripts
 G="$S/gq"   # choisit gq.<profil>.env selon HERMES_HOME
-$G GET /api/user                      # identité
-$G GET '/api/prometheus/grafana/api/v1/alerts'   # états + activeAt
+gq_get() ( set +x; set -a; source "$HERMES_HOME/.op.env" || exit 1; set +a; exec sh "$G" GET "$1" )
 P=/api/datasources/proxy/uid/synology-prometheus/api/v1
-$G GET "$P/query_range?query=<urlencoded>&start=<unix>&end=<unix>&step=300"
+# Capturer la réponse localement et extraire uniquement les champs autorisés.
+gq_get "$P/query?query=$Q"
 ```
 Dernière ligne de sortie = `HTTP <code>` (retirer avec `sed '$d'`). Ne jamais `op read` / afficher un secret.
 
 ## Procédure
 
-1. Trouver la règle : `grep -rn "<titre>" stack/grafana/provisioning/alerting/` (titre = alertname).
+1. Trouver la règle : `git fetch -q origin main` puis `git grep -n "<titre>" origin/main -- stack/grafana/provisioning/alerting/` (titre = alertname). Le checkout de `/workspace/Git/my-supervision` peut être en retard de plusieurs dizaines de commits : un `grep` sur le disque rate des règles et dashboards déjà fusionnés, et fait croire à un écart avec Grafana.
 2. Gabarit : `stack/grafana/provisioning/alerting/contactpoints.yml` (`nas.telegram.firing`) — emoji = severity, `🕒` = StartsAt local.
 3. Logique : `sh stack/tests/test-alert-logic.sh` (promtool, cas dans `stack/tests/alert-logic-cases.yml`).
-4. Valeurs réelles : rejouer l'expr de la règle **et ses sous-termes** (ex. numérateur, filtre de volume) en query_range autour de StartsAt (heures CEST = UTC+2).
+4. Valeurs réelles : rejouer l'expr de la règle **et ses sous-termes** (ex. numérateur, filtre de volume) en query_range autour de StartsAt (convertir avec `ZoneInfo('Europe/Brussels')` pour respecter l’heure d’hiver et d’été).
 5. Croiser avec `activeAt` de `/api/prometheus/grafana/api/v1/alerts` et lire les audits `docs/alerting/`.
 6. Verdict en tableau : réel / calcul juste / actionnable, chaque ligne PROUVÉ ou SUPPOSÉ.
+
+## Vérifier la fraîcheur des sauvegardes Dokploy sans ouvrir les données
+
+1. Interroger le proxy Prometheus en GET instantané avec `urllib.parse.urlencode({'query': expr})` et l’expression `{__name__=~"dokploy_backup_(last_success_timestamp_seconds|last_run_success|enabled_count|expected_period_seconds|exporter_last_run_timestamp_seconds)",host="vps-dokploy"}`. Vérifier HTTP 200, statut Prometheus et fraîcheur du collecteur avant d’interpréter les résultats.
+2. Rapprocher les séries par identifiant de sauvegarde et hôte, jamais par position. Exiger une valeur unique par tâche pour succès, statut et période, les mêmes ensembles de clés et un effectif égal à `enabled_count`. Si données manquantes, incohérentes ou périmées, conclure « non vérifiable » pour le périmètre concerné, pas « panne » ni « tout est à jour ».
+3. Comparer `time.time() - last_success_timestamp_seconds` à la période propre à chaque tâche. Contrôler séparément `last_run_success` : une réussite récente peut précéder un échec. Convertir les valeurs positives avec `ZoneInfo('Europe/Brussels')`, pas les dates de prélèvement des métriques. Restituer uniquement effectifs, dates extrêmes, échecs et retards. Ces métadonnées ne prouvent pas la restaurabilité.
 
 ## Prouver la joignabilité d'un hôte : nommer le point de vue
 
@@ -75,7 +81,7 @@ Une règle se qualifie contre ce barème, pas contre l'intuition : le délai ava
 Deux contraintes de bruit, à vérifier avant de proposer un seuil ou un `for` :
 
 - **Un message par jour et par sujet au maximum.** Une anomalie persistante ne se répète pas ; seul le changement d'état se notifie. Une règle qui re-notifie toutes les 30 min est un défaut, pas un réglage.
-- **`for` ≤ fenêtre d'interrogation de la règle.** Un `for` plus long que le lookback ne déclenchera jamais : la série repart de zéro entre deux évaluations et la condition n'est jamais continue sur la durée exigée. Allonger un `for` « pour réduire le bruit » sur une fenêtre courte crée une règle morte.
+- **Distinguer `for` de la fenêtre PromQL.** La fenêtre glissante calcule chaque point ; `for` exige une condition vraie aux évaluations successives de la même série. Tester la continuité, les labels, les trous de données et le retour sous le seuil avant de conclure qu’une règle ne peut pas déclencher.
 
 ## Pièges
 
@@ -86,7 +92,7 @@ Deux contraintes de bruit, à vérifier avant de proposer un seuil ou un `for` :
 - Les règles sans annotation `description` n'envoient aucune valeur : la vérification exige Prometheus.
 - Ne jamais conclure « bruit » ni « vrai problème réseau » sur l'instant : remonter 14 j (query_range step 1h) et corréler le début avec les tags/merges (`git log --tags --simplify-by-decoration --format='%ci %d %s'`). Un audit antérieur peut s'être trompé ; les données du jour priment.
 - Cas A+B (`stack/tests/alert-logic-cases.yml`) : une `input_series` à valeur unique (`values: '1000'`) crée un échantillon à t=0 ; un `eval_time` à 5m (limite du lookback promtool) renvoie `got nil` même si la logique est correcte. Utiliser `eval_time: 1m` pour une expression instantanée, ou une rampe (`0+100x10`) pour couvrir l'instant.
-- La règle VPS swap est composée depuis 30/10 : `VPS : swap >75 % et RAM >85 %` (pression réelle exigée). Un taux de swap plein seul = résidu inoffensif, pas une alerte ; croiser avec MemAvailable avant de qualifier un bruit.
+- Pour le swap VPS, retrouver `vps-swap-high` dans `rules-vps.yml` et `stack/tests/alert-logic-cases.yml`, puis vérifier la règle déployée si accessible. Distinguer occupation, débit de pagination et fraction de RAM disponible sur le même hôte ; l’occupation seule ne prouve ni incident ni absence de pression.
 - Un même saut simultané sur plusieurs hôtes au même collecteur = cause déployée par nous, pas le réseau.
 - TCP retransmits : ventiler en `TcpExt_TCPTimeouts` / `TCPSynRetrans` / fast retrans, `node_sockstat_TCP_orphan`, ICMP out vs in. TCPTimeouts ≈ RetransSegs + orphelins > 0 + ICMP out = in ⇒ un REJECT local (iptables `-m owner` sans `--syn`) rejette les FIN de sockets orphelines, qui n'ont plus de propriétaire.
 - Échec d'un canal de notification (Telegram, Ntfy/webhook) : `grafana_alerting_notifications_failed_total{integration=...}` vs `_total` (un `_total` qui monte sans échec = livraison rétablie), et les logs Grafana dans Loki (`Notify for alerts failed`). `connection refused` = rien n'écoute côté cible (service/daemon tombé), pas un problème de jeton ou de payload. Un canal de secours sans alerte sur ses propres échecs peut rester en panne des jours : le vérifier.

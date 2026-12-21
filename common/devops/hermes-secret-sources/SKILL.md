@@ -42,6 +42,14 @@ Credentials must move out of a Hermes `.env` into an external secret source, a m
    du `.env`. Tant que l'égalité n'est pas prouvée, ne pas retirer la ligne en clair.
 5. **Ne pas déduire l'héritage.** Vérifier par un test réel qu'une section `secrets:` descend (ou
    non) dans les profils — voir `references/profile-propagation.md`.
+6. **Un secret qui existe dans le coffre n'est pas « trouvé tout seul » par un profil.** Chaque profil
+   ne reçoit que les variables listées dans son propre `secrets.onepassword.env` ; l'item peut exister
+   et le profil rester muet. Quand un profil doit consommer un secret déjà rangé (jeton d'API d'un
+   outil, couple d'en-têtes d'accès), chercher l'item (`op item list --vault <V>`), lire le nom exact
+   du champ (`op item get <item> --vault <V> --format json`, sans révéler), ajouter le mapping dans ce
+   profil, puis prouver la résolution par longueur uniquement et par un appel réel qui renvoie 200.
+
+7. **Une clé ajoutée au coffre n'active pas une fonction dont le fournisseur est figé ailleurs.** Après le mapping, relire le sélecteur de la fonction (ex. `stt.provider`) : un fournisseur épinglé sur une passerelle indisponible l'emporte sur la présence d'une clé. Passer par `hermes config set <clé> <valeur>` (le patch direct de `config.yaml` est refusé aux agents), puis prouver par un appel réel (ex. `transcribe_audio` sur un fichier, avec la clé hydratée par `hydrate_profile_secret_sources`), et annoncer que seul le profil modifié est concerné : les autres profils ont leur propre `config.yaml`.
 
 ## Procédure
 
@@ -214,6 +222,8 @@ agents** (« Agent cannot modify security-sensitive configuration ») :
 hermes -p <profil> config set secrets.onepassword.env.CF_ACCESS_CLIENT_ID 'op://Hermes/<UUID>/username'
 hermes -p <profil> config set secrets.onepassword.env.CF_ACCESS_CLIENT_SECRET 'op://Hermes/<UUID>/credential'
 ```
+
+**Cause plus simple à vérifier en premier : un profil sans mapping `CF_ACCESS_*`.** Un profil qui déclare `extra_headers: ${CF_ACCESS_CLIENT_ID}` dans son `custom_providers` mais n'a ni `CF_ACCESS_CLIENT_ID` ni `CF_ACCESS_CLIENT_SECRET` dans son `secrets.onepassword.env` envoie le littéral `${...}` : Cloudflare répond 302 alors que les autres profils passent. Comparer les clés mappées de tous les profils (`python3 -c` sur `secrets.onepassword.env`) avant de soupçonner le code d'expansion ; une fois le mapping ajouté, la résolution de `get_custom_provider_extra_headers` donne les valeurs et un `hermes -p <profil> chat -q ... --provider omniroute` répond sans 302. Un test avec les variables exportées dans le shell ne prouve rien : il masque l'absence de mapping.
 
 Séparer ensuite les causes : un 302 corrigé peut laisser apparaître un **429**
 (quota par clé, pas par modèle) — tester `mid`, `free` et `fast` avant de conclure qu'un

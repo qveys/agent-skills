@@ -47,6 +47,13 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
   un merge réussi ; sur échec réseau il s'arrête sans relire → vérifier `merged` soi-même avant de relancer.
 - `GET /user` → 403 avec un jeton valide (portée) : ne prouve pas un jeton mort ; tester une route de dépôt.
 
+## Vérifier Gitea Actions avant et après fusion
+
+1. Relever les SHA avec `git ls-remote origin refs/heads/main refs/heads/<branche>`. Sous `/api/v1/repos/<owner>/<repo>`, lire `GET /commits/<sha>/status` avec les droits de lecture du dépôt. Exiger `success` et la présence de chaque contexte attendu pour l’événement. Traiter `statuses: null` comme une liste vide, jamais comme un succès. Si `total_count` vaut zéro, vérifier `has_actions`, les workflows au SHA testé et leurs filtres de branches et chemins avant de conclure qu’un job tourne.
+2. Pour distinguer deux exécutions du même SHA, filtrer `GET /actions/runs` par `head_branch`, `head_sha` et événement, puis lire `GET /actions/runs/<id>/jobs`. Vérifier le SHA et la `conclusion` de chaque job requis : `completed` indique une fin, pas une réussite. Répéter sur la véritable tête distante après fusion ; une avance rapide peut garder le SHA mais produire un autre run. Ne pas substituer ce diagnostic au script de fusion du dépôt.
+3. Pour attribuer un job à un hôte, rapprocher `runner_id` du job de l’`id` de `GET /api/v1/admin/actions/runners` avec un accès administratif autorisé, puis vérifier l’enregistrement côté déploiement. Une liste de runners de dépôt vide n’exclut pas les runners partagés ; un label commun ou un nom de conteneur ne prouve pas l’identité. Distinguer les permissions demandées par le YAML, celles du compte d’audit et celles effectivement accordées au job.
+4. Pour une CI documentaire privée, lire uniquement les fichiers nécessaires via `GET /raw/<chemin>?ref=<sha>` sur l’origine Gitea fixe, redirections interdites, `contents: read`, sans clone, action tierce ni journalisation du contenu ou du jeton. Une empreinte épinglée vérifie un instantané, pas la dernière version d’un autre dépôt : contrôler séparément les deux têtes distantes sans élargir les droits du job.
+
 ## Autre dépôt Gitea
 
 Copier `scripts/pr.sh` + `check-commit-msg.py` (option `--squash-title`) + l'étape CI

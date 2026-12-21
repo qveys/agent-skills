@@ -107,13 +107,25 @@ $HERMES_HOME/hooks/<nom>/
   `.restart_pending.json` → l'avis natif partira et un hook de boot **doit se taire**.
 - **Externe** (reproduit le motif réel des conteneurs) : `s6-svc -r /run/service/gateway-default`
   — SIGTERM, aucun marqueur → c'est le hook qui parle.
-- Les outils s6 sont **hors `PATH`** : `/command/s6-svc`, `/command/s6-svstat`. Les répertoires de
-  service sont sous `/run/service/gateway-<slot>`.
-- Un seul gateway vit par conteneur : le slot racine `gateway-default` (`gateway run --replace`).
-  Les slots de profils nommés sont enregistrés mais laissés à l'arrêt — ne pas en déduire plusieurs
-  sources d'événements.
+- Les outils s6 sont **hors `PATH`** : `/command/s6-svc`, `/command/s6-svstat`. Sur le déploiement
+  actuel les répertoires de service sont sous `/run/hermes-service/gateway-<slot>` (`/run/service/`
+  n'existe pas : `s6-svstat` y répond « s6-supervise not running »). Les trouver avec
+  `ls -d /run/*/gateway-default` si ça change.
+- Redémarrage externe vérifié : `s6-svc -t /run/hermes-service/gateway-default` (SIGTERM, sortie code 1,
+  s6 relance seul), puis `s6-svstat` après ~15 s (nouveau pid, « up ») et la bannière dans
+  `/opt/data/logs/gateways/default/current`.
+- Un slot `gateway-<profil>` existe par profil (archiviste, compagnon…), chacun avec son propre
+  processus : `default` ne recharge **pas** les plugins/prompts des autres. Redémarrer seulement le
+  slot concerné ; un plugin partagé (`/opt/data/plugins/`) est rechargé par chaque gateway qui l'utilise.
 - Un redémarrage est une action de **production** : préparer la commande exacte et attendre le GO
   (elle interrompt la session en cours).
+- `hermes gateway restart` **refuse** quand des sessions vivantes seraient interrompues (il les liste avec
+  leur pid). Ne pas contourner de soi-même : rendre la commande `hermes gateway restart --yes`, dire que
+  le chat en cours sera coupé, attendre le GO, puis vérifier le nouveau pid (`hermes gateway status`, `ps`).
+- Un changement de config lu au démarrage (ex. `hosted_rooms.discussion.max_rounds` / `max_messages`,
+  plafonds des groupes de bots) n'est actif qu'après ce redémarrage : écrire la clé avec
+  `hermes config set <clé> <valeur>` (sauvegarde de `config.yaml` avant), relire la valeur effective avec le
+  chargeur du code (ici `tui_gateway.hosted_room_service._discussion_limits`), puis redémarrer. Disque ≠ mémoire.
 
 ## Pièges
 
