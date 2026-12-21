@@ -33,6 +33,8 @@ starting that workflow, the body below only routes.
 | Merge refused on a protected branch / merge-method policy / auto-merge | `references/merge-protected-branch.md` |
 | Clone/create/fork repos, remotes, releases | `references/repo-management.md` |
 
+**Règle absolue — tout commit poussé sur GitHub est signé.** Les dépôts de Quentin exigent « Commits must have verified signatures » et le bot n'a ni GPG ni clé SSH : jamais de `git commit` + `git push` vers GitHub. Publier toujours par le harnais `gh-sign-commit` (GraphQL `createCommitOnBranch`, committer `GitHub`), via le `terminal` tool, puis vérifier `"verified":true` dans sa sortie. Branche neuve : créer d'abord la ref à `origin/<défaut>` (`gh api repos/<o>/<r>/git/refs -f ref=refs/heads/<b> -f sha=<sha>`). Un commit non signé déjà poussé se remplace : remettre la ref sur la base (`PATCH git/refs/heads/<b>` force), recréer le commit signé. Détails : `references/merge-protected-branch.md`.
+
 Supporting assets: `scripts/gh-env.sh` + `scripts/git-credential-token.py`
 (auth helpers), `templates/` (PR bodies, bug report, feature request),
 `references/ci-troubleshooting.md`, `references/conventional-commits.md`,
