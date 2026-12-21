@@ -26,7 +26,7 @@ Avant de créer, reprendre ou déléguer une conversation, identifier où Quenti
 
 Quand l'objectif d'une discussion est atteint et vérifié (preuve réelle), la marquer terminée avec `conduit_chat_done` sans demander : règle de Quentin (21/12/26). Ne pas la marquer si l'objectif n'est pas vérifié ou si une décision de Quentin reste en attente. Réversible : `done: false`.
 
-`conduit_chat_done` n'existe que dans les sessions ouvertes depuis l'app Conduit. En session desktop (ex. greffier), `tool_search` n'a renvoyé que `conduit_create_discussion` et `drive_preview` : le dire tel quel, ne jamais prétendre avoir clos le fil, et signaler à Quentin que la clôture reste à faire depuis une session Conduit.
+`conduit_chat_done` vient du plugin `conduit_push` : un profil qui ne l'active pas (`plugins.enabled` de sa config) n'a pas l'outil, même dans une session Conduit (cas greffier, 21/12/26 : `tool_search` ne renvoyait que `conduit_create_discussion` et `drive_preview`). Outil absent : le dire tel quel, ne jamais prétendre avoir clos le fil, vérifier `plugins.enabled` du profil et le signaler à Quentin. Un profil actif peut aussi ne pas l'avoir si sa session date d'avant le déploiement du plugin.
 
 Relance dans une discussion déjà marquée terminée : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié. Si `conduit_chat_done` est absent (session desktop, voir ci-dessus), la réouverture n'est pas possible ici : le signaler à Quentin et attendre sa réponse avant de commencer le travail.
 
