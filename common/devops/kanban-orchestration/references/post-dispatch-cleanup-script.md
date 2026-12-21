@@ -35,7 +35,7 @@ for row in cur.fetchall():
     print(row)
 ```
 
-Si plusieurs runs se succèdent en ~60-120s et crasent tous avec `crashed/crashed`, c'est un **timeout** (`terminal.timeout` ou `runtime.lifetime_seconds`), pas un worktree. Voir la ligne correspondante dans la section « Pièges qui coûtent du temps » du SKILL.md pour le correctif profil.
+Ne pas déduire un timeout de la cadence des échecs. Croiser les événements `worker_result`, le code de sortie et le journal du PID de chaque run avec les événements du gateway à la même heure. Une interruption pendant un appel modèle ne prouve ni une panne fournisseur ni la cause du redémarrage. Vérifier le dernier run avant toute relance et suivre `kanban-batch-recovery` pour les reprises groupées, sans modifier les statuts en SQL.
 
 ## Anti-patterns
 

@@ -16,6 +16,14 @@
 - `$HERMES_HOME/cron/` : `jobs.json` (définition des jobs), `executions.db` (historique avec `delivery_outcome`), `output/<job_id>/` (prompt incluant la sortie du wrapper et réponse finale). Comparer ces trois niveaux sur le même run : condition du script, décision de l'agent, résultat de livraison. Une sortie `[SILENT]` est `suppressed` et peut laisser `last_status: ok` et `last_delivery_error: null` ; ne pas la diagnostiquer comme panne Telegram.
 - Verdict d'envoi réussi : `Job '<id>': delivered to <platform>:<chat_id> via live adapter thread=<t> message_id=<n>`.
 
+## « Chat not found » : cible `deliver` invalide
+
+Le run réussit mais `delivery_failed` avec `Chat not found` = le `chat_id` du champ `deliver` n'existe pas (valeur corrompue/placeholder dans `jobs.json`, ex. `telegram:[…]:<thread>`). Ce n'est ni le token ni la lib. Comparer `deliver` avec celui d'un job voisin qui livre (`hermes cron list | grep -E 'Name|Deliver'`), puis corriger : `hermes cron edit <id> --deliver telegram:<chat_id>:<thread_id>` (pas de restart ; revérifier la ligne `Deliver`). Le prochain tir prouve la correction ; ne pas relancer pour tester.
+
+## Exécution « running » : vivante ou bloquée ?
+
+Une ligne `executions.db` en `running` n'est pas un run fantôme tant que son process vit. Contrôler : `ps -eo pid,etime,cmd | grep <script>` et `started_at`/`finished_at` dans `executions` (lecture seule : `sqlite3.connect('file:cron/executions.db?mode=ro', uri=True)`), puis comparer à la durée du run précédent (un audit live peut durer ~8 min). Bloquée seulement si aucun process et pas de `progress_at`.
+
 ## Deux voies de livraison
 
 1. **Live adapter** : l'adapter plateforme tourne dans le gateway → envoi via la session déjà ouverte. C'est la voie normale ; aucune dépendance d'import à suspecter.

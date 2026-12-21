@@ -1,13 +1,13 @@
 ---
 name: conduit-artifact-delivery
 description: "Use when delivering a file, page or preview in Conduit."
-version: 1.1.0
+version: 1.2.0
 author: Hermes Agent
 license: MIT
 platforms: [linux]
 metadata:
   hermes:
-    tags: [conduit, artifacts, delivery, pages, media, preview]
+    tags: [Conduit, Artifacts, Delivery, Pages, Media, Preview, Testing]
     related_skills: [conduit_push:drawing-boards]
 ---
 
@@ -40,15 +40,43 @@ Donc :
 
 Le plugin `conduit-media-stage` (brain `.agents/plugins/`, activé sur `compagnon` et `eclaireur`) fait la correction tout seul : au hook `transform_llm_output`, chaque `MEDIA:` hors racine est **copié** dans `<racine>/_inbox/<profil>/conduit/` (SHA-256 vérifié, homonyme → `nom-<sha8>.ext`, rien pour un nom sensible, un fichier absent ou > 200 Mo) et la balise est réécrite vers la copie ; la réponse stockée porte donc le chemin lisible et l'élément reste ouvrable depuis Artifacts. Il ne court-circuite pas `conduit_push` (même hook) : il lui repasse le texte réécrit.
 
-Sans ce plugin (autre profil, autre surface, artefact antérieur), copier soi-même avant d'émettre :
+Sans ce plugin (autre profil, autre surface, artefact antérieur), copier soi-même avant d'émettre, et **vérifier la copie** plutôt que se fier au chemin :
 
 ```bash
-install -D -m 0644 /chemin/source.pdf /workspace/_inbox/<profil>/conduit/source.pdf
+install -D -m 0600 /chemin/source.pdf /workspace/_inbox/<profil>/conduit/source.pdf   # 0600 : le serveur Hermes tourne sous le même uid
+cmp /chemin/source.pdf /workspace/_inbox/<profil>/conduit/source.pdf               # octet pour octet
 # puis, sur sa propre ligne :
 MEDIA:/workspace/_inbox/<profil>/conduit/source.pdf
 ```
 
+Valider le contenu de la copie avant de livrer (taille > 0, fichier réellement ouvrable) et confirmer que le chemin résout bien sous la racine lisible :
+
+```bash
+python3 - <<'EOF'
+from pathlib import Path
+from os import environ
+from pypdf import PdfReader
+root = Path(environ['HERMES_DASHBOARD_FILES_ROOT']).resolve()
+p = (root/'_inbox/<profil>/conduit/source.pdf').resolve(strict=True)
+assert p.is_relative_to(root) and p.stat().st_size > 0 and len(PdfReader(p).pages) == 1
+print('livrable valide sous la racine lisible')
+EOF
+```
+
+Un PNG se valide pareil (`PIL.Image.open(p).size`, `.verify()`) ; un PDF par son nombre de pages. Cela attrape un tronqué, un export vide ou un chemin hors racine avant que Quentin ne le découvre.
+
 Les artefacts livrés **avant** le 10/12/2026 gardent leur chemin `/opt/data` : ils restent illisibles tant qu'ils ne sont pas livrés de nouveau ou déplacés dans `/workspace`.
+
+## Tester l'ouverture sur iPhone
+
+Trois constats distincts, à ne jamais confondre : **présence** (📎 visible / indexé dans Artifacts), **200 côté serveur** (`/api/fs/download`), **ouverture réelle sur l'iPhone**. Les deux premiers ne prouvent pas le troisième.
+
+1. **Comparer deux envois réels** (un qui s'ouvre, un qui échoue) sur : profil, surface, `MEDIA:` tel que *stocké* dans la réponse, chemin, type, route. Lire le chemin stocké, pas celui qu'on a écrit.
+2. **Isoler la variable** : mêmes octets, seul le chemin change (copie sous la racine lisible, `cmp` octet pour octet).
+3. **Choisir le test selon la question.** Un envoi direct sous la racine vérifie la lecture, pas la réécriture. Ne pas le répéter s'il est déjà validé. Pour le hook, un essai CLI ne valide pas le fil Conduit. En audit, exploiter les traces existantes, y compris les archives, sans nouvel envoi.
+4. **Pour un essai automatique autorisé, réaliser un seul envoi réel.** Désigner un seul profil émetteur équipé dans le fil Conduit cible. Créer dans son `cache/scratch` un TXT neutre au nom unique contenant un mot témoin non divulgué. Émettre une seule ligne `MEDIA:` sur la source hors racine, sans copie manuelle ni page de substitution. Le coordinateur ne réexpédie pas la pièce.
+5. **Après la réponse, contrôler la destination réelle.** Dans le `state.db` du profil émetteur, ouvrir SQLite en `mode=ro` et cibler `SELECT content FROM messages WHERE session_id=? AND id=? AND role='assistant'`. Extraire la ligne `MEDIA:` isolée. Ne pas déduire le dossier du nom du bot : `sender_profile()` consulte `HERMES_SESSION_PROFILE`, puis `HERMES_HOME`, avec repli sur `default`. Vérifier aussi un éventuel suffixe de collision. Recouper avec la ligne `conduit-media-stage: source -> destination` du journal du même tour, résoudre la destination sous la racine lisible, puis comparer `cmp -- "$source" "$destination"` et `sha256sum -- "$source" "$destination"`. En cas d'écart, diagnostiquer avant de solliciter l'iPhone ou de renvoyer quoi que ce soit.
+6. **Ne demander que le geste iOS restant**, une seule fois, depuis le fil convenu : ouvrir la pièce et indiquer le mot lu ou l'erreur exacte. La balise stockée et la copie identique prouvent la réécriture si la trace concorde, pas le rendu, la réception ni l'ouverture sur l'appareil.
 
 ## Choisir le canal
 
@@ -57,6 +85,7 @@ Les artefacts livrés **avant** le 10/12/2026 gardent leur chemin `/opt/data` : 
 | Fichier (PDF, image, xlsx, audio…) | Pièce jointe native | Ligne seule `MEDIA:/chemin/absolu` dans la réponse ; classé « delivered » dans Artifacts |
 | Page HTML durable (tracker, rapport, doc revisité) | Pages | outil `conduit_page_publish` (re-publier avec `page_id` = nouvelle version), puis `::page{id="<page_id>"}` sur sa propre ligne |
 | Aperçu / synthèse lisible d'un coup d'œil | Carte | `conduit_show` (voir skill `conduit_push:drawing-boards`) ; jamais de données en HTML `::preview` |
+| HTML auto-porteur (page locale, export statique) | PJ native, **jamais seul** | `MEDIA:` sur l'HTML **et** sur un aperçu PNG **et** sur un PDF à faire défiler. Quentin ouvre l'aperçu et le PDF sur l'iPhone ; un `index.html` qu'il faut récupérer et ouvrir dans un navigateur ne lui sert à rien |
 | Rien de ce qui précède vérifiable | Repli chat | Contenu lisible directement dans la réponse (texte, tableau Markdown, extrait), plus la limite constatée |
 
 Un sous-agent ne peut pas publier une page (`subagent`) : il rend le HTML au chat parent qui publie.

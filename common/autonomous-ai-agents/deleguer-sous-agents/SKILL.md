@@ -24,7 +24,9 @@ metadata:
 
 « Déléguer à un sous-agent <profil> » se fait avec le **kanban** : une carte par unité de travail, `assignee: <profil>`. Le dispatcher réclame les cartes `ready` en quelques secondes et lance un worker par carte. C'est le mécanisme de délégation ; il produit de vraies cartes visibles sur le board, pas des appels de sous-agent directs (`delegate_task` n'est pas ce que l'utilisateur demande ici, et ses enfants ne peuvent pas muter le board).
 
-Un lot se découpe en **une carte par fichier source** (ou par unité de travail claire), jamais une carte fourre-tout.
+Découper le lot en **unités vérifiables**. Pour un audit documentaire, inventorier les chemins à une révision précise et mesurer le volume des sources avant de choisir les lots. Préférer une carte par catégorie avec points de reprise internes. Grouper les notifications par catégorie, sauf blocage immédiat ; ne pas répondre séparément aux simples fins de tranche. Distinguer une consigne de restitution d’un filtrage effectif du canal, à vérifier séparément.
+
+Pour le journal et les fiches Personne, confier les corrections autorisées à `compagnon`, puis la validation indépendante en lecture seule à `relecture` sur le commit livré, avant intégration. Une proposition non relue par Quentin ne vaut pas témoignage. Voir `references/relecture-independante.md` pour le contrôle des sources et la comparaison des corpus ; pour une validation bloquée, suivre `kanban-batch-recovery`.
 
 ## Créer les cartes
 
