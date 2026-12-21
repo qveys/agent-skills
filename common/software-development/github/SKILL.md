@@ -37,10 +37,10 @@ starting that workflow, the body below only routes.
 
 **Après chaque fusion de PR : synchroniser le clone local.** Dès la fusion constatée (`gh pr view <n> --json state` = `MERGED`), se placer d'abord sur la branche par défaut (`git -C <clone> switch <défaut>`), rafraîchir le remote réellement suivi (`git -C <clone> rev-parse --abbrev-ref @{u}` : ce peut être `mirror` et non `origin` ; `git fetch` de ce remote, sinon `status` affiche un faux `ahead`), puis invoquer via le `terminal` tool `git -C <clone> pull --ff-only` (avec `--autostash` si des retouches locales existent), puis vérifier que `git -C <clone> log -1 --oneline` montre le commit de fusion et `git status -sb` ni `ahead` ni `behind`. Sinon le clone reste périmé et le prochain commit signé part d'une base obsolète.
 
-**`pull` refusé par des fichiers locaux que la PR vient de publier** (« untracked working tree files would be overwritten » ou fichiers modifiés). Après le `fetch` ci-dessus, lister exactement les fichiers bloquants nommés par le message dans `FILES`, puis les comparer tous à la cible via le `terminal` tool :
+**`pull` refusé par des fichiers locaux que la PR vient de publier** (« untracked working tree files would be overwritten » ou fichiers modifiés). Après le `fetch` ci-dessus, lister exactement les fichiers bloquants nommés par le message dans `FILES` (un chemin par ligne ; `<remote>/<défaut>` à substituer, ex. `mirror/master`), puis les comparer tous à la cible via le `terminal` tool :
 
 ```bash
-ok=1; for f in $FILES; do git cat-file -e "<remote>/<défaut>:$f" 2>/dev/null && git show "<remote>/<défaut>:$f" | cmp -s - "$f" || { echo "DIFF: $f"; ok=0; break; }; done; echo "ok=$ok"
+ok=1; while IFS= read -r f; do git cat-file -e "<remote>/<défaut>:$f" 2>/dev/null && git show "<remote>/<défaut>:$f" | cmp -s - "$f" || { echo "DIFF: $f"; ok=0; break; }; done <<< "$FILES"; echo "ok=$ok"
 ```
 
 C'est tout ou rien. Une seule différence, ou un fichier absent de la cible, interdit tout nettoyage, y compris pour les fichiers identiques : sauvegarder d'abord dans `archives/` et traiter ce cas à part. Seulement si `ok=1`, n'agir QUE sur cette liste : `git restore -- <fichiers suivis de FILES>` et `rm -- <fichiers non suivis de FILES>`. Jamais `git checkout -- .` ni `git clean -fd` sur un dossier : ils détruiraient d'autres retouches locales. Refaire ensuite le `pull`.
