@@ -60,6 +60,7 @@ Sans script de PR ni CI, l'API reste la voie, mais en un seul petit script Pytho
 
 - Identifiants : `git-credential-op get` (stdin `protocol=https` + `host=…`) lu en Python, jamais affiché ; charger `/opt/data/.op.env` avant, sinon `op` est muet. En-tête `User-Agent` obligatoire (sinon 403 Cloudflare).
 - Ouvrir : `POST /repos/<o>/<r>/pulls` (`head`, `base`, `title`, `body`). Fusionner : `POST /pulls/<n>/merge` avec `{"Do":"squash"}`, puis relire `GET /pulls/<n>` et exiger `merged: true`.
+- Le script d'API se lit en un fichier `.py` écrit sous `/workspace/.tmp/<session>/` (outil d'écriture de fichier), exécuté puis supprimé : le corps de PR en texte multiligne y reste intact, contrairement à un heredoc shell. Le titre de PR suit déjà la convention de commit (emoji différent du dernier commit de `main`).
 - Sans CI configurée, `GET /commits/<sha>/status` renvoie `state: pending` et `statuses: null` : la porte de fusion est alors la revue indépendante seule ; le dire dans le compte rendu au lieu de parler de « CI verte ».
 - Une revue qui refuse se traite comme un défaut à reproduire puis corriger sur la même branche (nouveau commit, push), puis seconde revue sur la nouvelle tête ; ne fusionner qu'après un verdict APPROUVÉ sur la tête réellement poussée.
 - Après fusion : `git fetch && git merge --ff-only origin/main` dans le canonique, retirer le worktree, supprimer la branche locale squash-fusionnée (`branch -D`, `-d` la refuse).
