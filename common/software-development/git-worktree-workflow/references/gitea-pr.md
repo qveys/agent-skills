@@ -54,6 +54,16 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
 3. Pour attribuer un job à un hôte, rapprocher `runner_id` du job de l’`id` de `GET /api/v1/admin/actions/runners` avec un accès administratif autorisé, puis vérifier l’enregistrement côté déploiement. Une liste de runners de dépôt vide n’exclut pas les runners partagés ; un label commun ou un nom de conteneur ne prouve pas l’identité. Distinguer les permissions demandées par le YAML, celles du compte d’audit et celles effectivement accordées au job.
 4. Pour une CI documentaire privée, lire uniquement les fichiers nécessaires via `GET /raw/<chemin>?ref=<sha>` sur l’origine Gitea fixe, redirections interdites, `contents: read`, sans clone, action tierce ni journalisation du contenu ou du jeton. Une empreinte épinglée vérifie un instantané, pas la dernière version d’un autre dépôt : contrôler séparément les deux têtes distantes sans élargir les droits du job.
 
+## Dépôt Gitea sans `scripts/pr.sh` (ex. `qveys/brain`)
+
+Sans script de PR ni CI, l'API reste la voie, mais en un seul petit script Python à chemin absolu (sous `/workspace/.tmp/<session>/`, supprimé après), jamais de `curl` improvisé dans une chaîne shell.
+
+- Identifiants : `git-credential-op get` (stdin `protocol=https` + `host=…`) lu en Python, jamais affiché ; charger `/opt/data/.op.env` avant, sinon `op` est muet. En-tête `User-Agent` obligatoire (sinon 403 Cloudflare).
+- Ouvrir : `POST /repos/<o>/<r>/pulls` (`head`, `base`, `title`, `body`). Fusionner : `POST /pulls/<n>/merge` avec `{"Do":"squash"}`, puis relire `GET /pulls/<n>` et exiger `merged: true`.
+- Sans CI configurée, `GET /commits/<sha>/status` renvoie `state: pending` et `statuses: null` : la porte de fusion est alors la revue indépendante seule ; le dire dans le compte rendu au lieu de parler de « CI verte ».
+- Une revue qui refuse se traite comme un défaut à reproduire puis corriger sur la même branche (nouveau commit, push), puis seconde revue sur la nouvelle tête ; ne fusionner qu'après un verdict APPROUVÉ sur la tête réellement poussée.
+- Après fusion : `git fetch && git merge --ff-only origin/main` dans le canonique, retirer le worktree, supprimer la branche locale squash-fusionnée (`branch -D`, `-d` la refuse).
+
 ## Autre dépôt Gitea
 
 Copier `scripts/pr.sh` + `check-commit-msg.py` (option `--squash-title`) + l'étape CI
