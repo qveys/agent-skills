@@ -21,6 +21,8 @@ Avant de créer, reprendre ou déléguer une conversation, identifier où Quenti
 
 Quand l'objectif d'une discussion est atteint et vérifié (preuve réelle), la marquer terminée avec `conduit_chat_done` sans demander : règle de Quentin (21/12/26). Ne pas la marquer si l'objectif n'est pas vérifié ou si une décision de Quentin reste en attente. Réversible : `done: false`.
 
+Relance dans une discussion déjà marquée terminée : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié.
+
 ## Exemples
 
 - « Lance une Discussion pour gérer Grafana » : chercher un fil autonome Grafana dans Discussions. Si absent et création possible, le créer et vérifier son emplacement. Une carte W intitulée Grafana ne convient pas.
