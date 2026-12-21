@@ -17,6 +17,12 @@ Avant de créer, reprendre ou déléguer une conversation, identifier où Quenti
 3. Vérifier le classement dans « Discussions » par l’interface ou une liste officielle qui distingue les types. Un identifiant de session, un lien, un statut `done` ou un retour `queued` ne suffit pas. Donner le lien vérifié ou distinguer « créé, visibilité non vérifiée » de « non créé ». Après un délai ou un échec incertain, relire avant toute nouvelle tentative.
 4. Si la création ordinaire est indisponible, signaler le blocage et fournir le titre et le premier message prêts à utiliser. Ne jamais substituer `work_start`, `work_send`, une carte Kanban, un salon ou une écriture directe en base. Ne pas déplacer, supprimer ou archiver un ancien travail sans autorisation.
 
+## Clôture
+
+Quand l'objectif d'une discussion est atteint et vérifié (preuve réelle), la marquer terminée avec `conduit_chat_done` sans demander : règle de Quentin (21/12/26). Ne pas la marquer si l'objectif n'est pas vérifié ou si une décision de Quentin reste en attente. Réversible : `done: false`.
+
+Relance dans une discussion déjà marquée terminée : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié.
+
 ## Exemples
 
 - « Lance une Discussion pour gérer Grafana » : chercher un fil autonome Grafana dans Discussions. Si absent et création possible, le créer et vérifier son emplacement. Une carte W intitulée Grafana ne convient pas.
