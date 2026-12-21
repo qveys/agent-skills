@@ -9,7 +9,7 @@
 - `exit code 130 [owner admission settled interrupted]` = interruption sans verdict. Relancer une carte en lecture seule est sûr ; ne pas confondre avec un verdict.
 
 ## Boucle de blocage
-- Une carte historique rouverte 40+ fois (`block_recurrences`) sur un SHA inchangé : la mettre en `kanban schedule` avec motif, ne pas la redispatcher.
+- Carte rouverte en boucle sur un SHA inchangé (`block_recurrences` qui monte) : la geler avec `kanban schedule`, ne pas la redispatcher. Procédure complète : `kanban-batch-recovery`, puce « Revue historique relancée en boucle ».
 
 ## Continuité (correction de Quentin, 21/12/26)
 - Un défaut corrigeable n'est pas un blocage humain : router vers le correcteur (request_changes), puis contrôle indépendant, sans attendre « continue ». Solliciter Quentin seulement pour un vrai arbitrage personnel.
