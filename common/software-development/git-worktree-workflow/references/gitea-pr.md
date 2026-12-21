@@ -63,6 +63,8 @@ Sans script de PR ni CI, l'API reste la voie, mais en un seul petit script Pytho
 - Sans CI configurée, `GET /commits/<sha>/status` renvoie `state: pending` et `statuses: null` : la porte de fusion est alors la revue indépendante seule ; le dire dans le compte rendu au lieu de parler de « CI verte ».
 - Une revue qui refuse se traite comme un défaut à reproduire puis corriger sur la même branche (nouveau commit, push), puis seconde revue sur la nouvelle tête ; ne fusionner qu'après un verdict APPROUVÉ sur la tête réellement poussée.
 - Après fusion : `git fetch && git merge --ff-only origin/main` dans le canonique, retirer le worktree, supprimer la branche locale squash-fusionnée (`branch -D`, `-d` la refuse).
+- Un script qui édite des configs de production (déploiement de plugin, `config.yaml`) se revoit avec un bac à sable : variables d'environnement pour la racine de données, le lien et les sauvegardes (`PLUGIN_*_ROOT`), copie des vraies configs sous `/workspace/.tmp/<session>/`, essai `deploy` x2 puis `remove`, diff identique à l'original, bac supprimé. Donner ces variables et des chemins LITTÉRAUX au relecteur : le garde-fou workspace refuse les variables shell non expansées.
+- Les bugs qu'un relecteur trouve dans un éditeur de config sont des cas de bord de texte (fichier sans saut de ligne final, liste inline `[]`, même nom dans une autre liste, indentation voisine) : isoler l'édition dans un module Python testable, borné à la clé visée, écriture atomique (`mkstemp` + `os.replace`) et sauvegarde à nom unique ; prouver le test rouge sans le correctif avant de relancer la revue.
 
 ## Autre dépôt Gitea
 
