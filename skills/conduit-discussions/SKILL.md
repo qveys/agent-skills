@@ -30,6 +30,8 @@ Quand l'objectif d'une discussion est atteint et vérifié (preuve réelle), la 
 
 Relance dans une discussion déjà marquée terminée : AVANT de commencer le travail, la rouvrir avec `conduit_chat_done(done: false)` (règle de Quentin, 21/12/26), puis la re-clôturer une fois le nouvel objectif vérifié. Si `conduit_chat_done` est prouvé absent (voir ci-dessus), la réouverture n'est pas possible ici : le signaler à Quentin et attendre sa réponse avant de commencer le travail.
 
+Automatisme orchestre (`cloture.a_rouvrir`) : tout nouveau message postérieur à la marque (Quentin, agent ou orchestrateur) lève le marquage « terminé », quelle que soit l'origine de la marque (`by=agent` ou `by=user`). Ne pas attendre uniquement une écriture de Quentin. Le job live lit aussi `/workspace/.agents/tools/orchestre/cloture.py`.
+
 ## Exemples
 
 - « Lance une Discussion pour gérer Grafana » : chercher un fil autonome Grafana dans Discussions. Si absent et création possible, le créer et vérifier son emplacement. Une carte W intitulée Grafana ne convient pas.
