@@ -8,6 +8,7 @@ description: Use when creating Conduit Discussions by RPC. Pitfalls.
 - Créer via les RPC natifs `session.create` (source `desktop`, `messages` seedés) : un fil vide reste « lazy », sans ligne en base.
 - Un processus Python éphémère archive ses fils à la sortie (`atexit` -> `end_reason=tui_shutdown`). Terminer par `os._exit(0)`.
 - Le titre est UNIQUE, archivés compris (titles.py `_resolve_title_conflict`). `session.list {title}` ignore les archivés : l'anti-doublon ne les voit pas. Le refus est avalé (debug) : la ligne reste sans titre. Un fil archivé ne se réactive ni ne se recrée : choisir un autre titre.
+- Norme de titre (22/12/26) : tout titre de Discussion commence par un emoji pertinent au sujet. `conduit_create_discussion` refuse sinon. Les renommages auto (`hermes-auto-titler` via `custom_instructions`, et le patch runtime `0004-title-leading-emoji` du générateur natif) imposent la même forme.
 - Un résultat `uncertain` n'a pas de lien : ne jamais ouvrir un lien non confirmé.
 - `projects.create` : `folders` = liste de chaînes, pas de dictionnaires.
 - Tests du plugin : `PYTHONPATH=/opt/hermes` requis (hermes_constants).
