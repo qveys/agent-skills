@@ -66,10 +66,11 @@ Changer `terminal.cwd` d'un profil n'affecte pas ses jobs cron qui fixent `workd
 
 Pour poser un plafond absolu de compaction sur tous les homes actifs (`default` inclus, dossiers résiduels exclus) :
 1. Inventorier avec `hermes profile list` et construire la liste des homes (`/opt/data` + `/opt/data/profiles/<nom>` ayant `config.yaml` + `profile.yaml`).
-2. Sauvegarder chaque `config.yaml` en `config.yaml.bak-<ts>-compression` avant écriture.
-3. Appliquer via `HERMES_HOME="$home" hermes config set` uniquement les feuilles voulues (`compression.enabled true`, `compression.threshold_tokens 150000`). Ne pas remplacer toute la section `compression` : elle porte aussi `threshold` (ratio), `target_ratio`, protections de queue, etc. `threshold_tokens` borne le déclenchement au **minimum** du ratio et du plafond absolu.
-4. Vérifier en processus neuf par home : `load_config()` doit montrer `enabled: true` et `threshold_tokens: 150000`. Les profils sans bloc compression avant écriture héritent du ratio défaut (souvent `0.5`) pour les autres clés — c’est attendu.
-5. Les sessions/gateways déjà lancées ne relisent pas forcément le YAML à chaud : un redémarrage de gateway n’est requis que si l’effet immédiat sur sessions vivantes est nécessaire ; les nouvelles sessions prennent la valeur.
+2. Sauvegarder chaque YAML avant écriture : `cp -a "$home/config.yaml" "$home/config.yaml.bak-$(date +%Y%m%d-%H%M%S)-compression"`.
+3. Appliquer via `HERMES_HOME="$home" hermes config set` uniquement les feuilles voulues (`compression.enabled true`, `compression.threshold_tokens 150000`). Ne pas remplacer toute la section `compression` : elle porte aussi `threshold` (ratio), `target_ratio`, protections de queue, etc. `threshold_tokens` déclenche au **minimum** du seuil ratio et du plafond absolu, puis le runtime borne encore ce plafond à la fenêtre du modèle principal.
+4. Vérifier en processus neuf par home : `load_config()` doit montrer `enabled: true` et `threshold_tokens: 150000`. Un profil sans bloc compression avant écriture reçoit le ratio défaut du merge (`0.50` documenté) pour les autres clés — ne pas réécrire `threshold` sauf demande explicite.
+5. Retour arrière : `HERMES_HOME="$home" hermes config set compression.threshold_tokens null` pour retirer le plafond, ou `cp -a` du `.bak-…-compression` si toute la section doit revenir.
+6. Les sessions/gateways déjà lancées ne relisent pas forcément le YAML à chaud : redémarrage seulement si l’effet immédiat sur sessions vivantes est nécessaire (voir `hermes-gateway-lifecycle`) ; les nouvelles sessions prennent la valeur.
 
 ## Aligner le routage des profils de Quentin
 
