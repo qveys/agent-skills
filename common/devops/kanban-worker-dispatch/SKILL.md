@@ -100,6 +100,7 @@ Run `scripts/kanban_diagnose.py <task_id> [--board <slug>]` to print steps 1–3
 
 ## Pitfalls
 
+- **Carte introuvable ou worker qui ne démarre pas après déblocage** : voir [board-lookup-and-manual-dispatch](references/board-lookup-and-manual-dispatch.md) (autres boards, `dispatch --dry-run`, commentaire avant `unblock`).
 - A worker's `os.environ` is fixed at spawn: a config or `.env` fix does not reach a run already in flight. Confirm the fix landed only on a fresh run.
 - **A run killed from the outside is not a worker defect.** An exit `rc=130` whose error reads `interrupted` / `owner admission settled interrupted` means the session was cut from outside (gateway restart, orchestrator stop), not that the card body is wrong. Read the run error before rewriting the card: requeue the same card once the interruption is over instead of burning retries diagnosing the card, and keep the previous run's artifacts — they are the worker's real output.
 - Reading a directory with the file-read tool returns "not a regular file (directory)" — that is a card-wording problem, not a broken worker.

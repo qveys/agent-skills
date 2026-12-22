@@ -51,6 +51,8 @@ Credentials must move out of a Hermes `.env` into an external secret source, a m
 
 7. **Une clé ajoutée au coffre n'active pas une fonction dont le fournisseur est figé ailleurs.** Après le mapping, relire le sélecteur de la fonction (ex. `stt.provider`) : un fournisseur épinglé sur une passerelle indisponible l'emporte sur la présence d'une clé. Passer par `hermes config set <clé> <valeur>` (le patch direct de `config.yaml` est refusé aux agents), puis prouver par un appel réel (ex. `transcribe_audio` sur un fichier, avec la clé hydratée par `hydrate_profile_secret_sources`), et annoncer que seul le profil modifié est concerné : les autres profils ont leur propre `config.yaml`.
 
+8. **Un item 1Password avec plusieurs champs secrets : ne pas deviner par essais répétés.** Lister d'abord libellés, types et longueurs sans révéler (`op item get <item> --vault <V> --format json`, affichage `label | type | len`). Le champ nommé comme le service (ex. `imaps.<domaine>`) n'est pas forcément le mot de passe de la boîte, et le champ `password` d'un item dont l'URL est un manager (OVH) peut être celui de la boîte ou celui du compte : tenter UNE connexion en lecture seule (IMAP `LIST`) par champ, en s'arrêtant au premier refus pour demander lequel est le bon. Pourquoi : des échecs d'authentification répétés peuvent verrouiller la boîte. Passer identifiant et mot de passe par variables d'environnement du processus (`export` dans la même commande), jamais en argument ni en sortie.
+
 ## Procédure
 
 ### 1. Inventorier sans lire les valeurs

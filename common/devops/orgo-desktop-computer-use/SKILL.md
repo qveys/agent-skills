@@ -1,6 +1,6 @@
 ---
 name: orgo-desktop-computer-use
-description: "Use when showing a page on the ORGO desktop. Vision capture."
+description: "Use when driving ORGO via screen or Playwright. Check both."
 version: 1.0.0
 author: Hermes Agent
 license: MIT
@@ -17,6 +17,12 @@ metadata:
 
 - Quentin dit « ton bureau », « le bureau ORGO », « ouvre la page sur ton bureau », ou demande de voir un rendu sur un vrai écran.
 - `computer_use` renvoie 0 application ou « no window or AX targets » : suivre la procédure, ce n'est pas une panne.
+
+## Chrome et Playwright sur ORGO
+
+Quand Quentin demande de faire passer Playwright par ORGO, conserver Playwright et raccorder le Chrome du bureau. Vérifier le transport disponible et, s’il manque, construire et tester la liaison dans le périmètre autorisé. Ne pas substituer des clics à l’API : `computer_use.backend` choisit le pilote d’écran, pas le navigateur lancé par les scripts. Repérer les appels `chromium.launch`, `connectOverCDP` et les injections `launchBrowser` avant de choisir le point d’intégration. Exclure tout repli local silencieux.
+
+Distinguer preuve de transport, exécution du vrai script, navigation isolée et persistance après redémarrage. Pour le test interconteneurs sans port TCP, suivre `references/playwright-transport.md`.
 
 ## Pourquoi les premiers essais échouent
 
@@ -47,7 +53,7 @@ Un réglage fait en session (xfconf-query, ~/.config/gtk-3.0, fond d'écran, rel
 
 - Desktop arrêté : le plugin relance tout seul (fichier `/opt/data/.orgo/start-request`, jusqu'à 120 s). Attendre, ne pas diagnostiquer avant.
 - Erreur persistante « Operation refused or named desktop unavailable » : le relais est côté hôte ORGO, hors de portée de l'agent. Dire quoi vérifier côté hôte, ne rien réinitialiser.
-- Bandeau Chrome « --no-sandbox » : bénin.
+- Traiter `--no-sandbox` comme une perte d’isolation. Vérifier le lanceur effectif et la sandbox avant toute navigation externe. Ne pas désactiver une protection pour faire passer un test ; si l’isolation reste incertaine, limiter la sonde à du contenu fictif local, sans compte ni secret.
 - Le dock peut être masqué par la fenêtre Chrome : ouvrir le Terminal par le menu « Applications » (haut gauche, ≈ (60,14)), entrée « Terminal Emulator ». Ce terminal est un autre conteneur que celui de l'agent : lui faire écrire ses sorties dans /opt/data/cache/scratch/ pour les lire.
 - Fenêtre Chrome sur la moitié gauche de l'écran : pour voir 390 px de large, réduire le zoom ou utiliser une page responsive plutôt que redimensionner.
 - La capture de `shop_browser_exec` (fenêtre de 780 px) est un complément, mais ne remplace pas le bureau quand Quentin demande « ton bureau ».
