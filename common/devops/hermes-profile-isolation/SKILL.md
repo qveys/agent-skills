@@ -62,6 +62,15 @@ Changer `terminal.cwd` d'un profil n'affecte pas ses jobs cron qui fixent `workd
 4. Tester avec `hermes -p <nom> chat --provider <provider> -m <modèle> --oneshot -q 'Sans outil, réponds OK'`. Contrôler les avertissements de bascule et les métadonnées `model`/`billing_provider` de cette session avant d’attribuer la réponse : un modèle de secours peut produire le texte attendu avec un code de sortie nul.
 5. Vérifier `fallback_providers` : un repli sur un modèle `:free` renvoie les données sensibles vers un fournisseur gratuit dès que le principal échoue ; le signaler.
 
+## Compression contextuelle (tous profils)
+
+Pour poser un plafond absolu de compaction sur tous les homes actifs (`default` inclus, dossiers résiduels exclus) :
+1. Inventorier avec `hermes profile list` et construire la liste des homes (`/opt/data` + `/opt/data/profiles/<nom>` ayant `config.yaml` + `profile.yaml`).
+2. Sauvegarder chaque `config.yaml` en `config.yaml.bak-<ts>-compression` avant écriture.
+3. Appliquer via `HERMES_HOME="$home" hermes config set` uniquement les feuilles voulues (`compression.enabled true`, `compression.threshold_tokens 150000`). Ne pas remplacer toute la section `compression` : elle porte aussi `threshold` (ratio), `target_ratio`, protections de queue, etc. `threshold_tokens` borne le déclenchement au **minimum** du ratio et du plafond absolu.
+4. Vérifier en processus neuf par home : `load_config()` doit montrer `enabled: true` et `threshold_tokens: 150000`. Les profils sans bloc compression avant écriture héritent du ratio défaut (souvent `0.5`) pour les autres clés — c’est attendu.
+5. Les sessions/gateways déjà lancées ne relisent pas forcément le YAML à chaud : un redémarrage de gateway n’est requis que si l’effet immédiat sur sessions vivantes est nécessaire ; les nouvelles sessions prennent la valeur.
+
 ## Aligner le routage des profils de Quentin
 
 1. Inventorier avec `hermes profile list`, inclure `default` à la racine, exclure les archives. Comparer les réglages persistés du modèle principal, des délégations et des deux chaînes de secours : le modèle affiché dans Conduit ne prouve pas le routage des enfants. Examiner le profil qui lance la délégation, pas seulement celui qui fait l’objet du travail.
