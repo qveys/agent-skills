@@ -296,7 +296,7 @@ Ou remplacer par une boucle `for` explicite. Toujours vérifier le exit code apr
 
 ## Couper les notifications d'une session cron Conduit
 
-Une session ouverte par un cron n'a pas de réglage de notification propre : le réglage est **par job** (`CronStore`). Un chat peut aussi être mis en sourdine à part par l'utilisateur (`ChatMuteStore`, `conduit-muted-chats.json`, temporaire) ; c'est un autre mécanisme, qui ne vaut pas pour les runs du cron.
+Une session ouverte par un cron n'a pas de réglage de notification propre : le réglage est **par job** (`CronStore`). Un chat peut aussi être mis en sourdine à part par l'utilisateur (`ChatMuteStore`, `conduit-muted-chats.json`, temporaire) : cela peut aussi taire la notification d'un run livré dans un Bot Chat (`chat_muted`, `cron_bot_chat.py`), mais ce n'est pas le réglage durable d'un job.
 
 1. Retrouver le job : `<home profil>/conduit-cron-push.json`, `runs[*].session` → `job`.
 2. Couper : `store = CronStore('<home profil>'); store.set_notify('<job>', False)` (`conduit_push.cron_store`, écrit `conduit-cron.json`).
