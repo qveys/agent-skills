@@ -12,6 +12,8 @@ Cas : plusieurs dizaines de branches `agent/<profil>/*` (corrections de fiches) 
 6. **Branche distante poussée par un autre profil** (un relecteur y a ajouté un correctif) : `integrate` refuse (« contenu différent »). Vérifier `git merge-base --is-ancestor origin/<branche> HEAD`, puis `git push --force-with-lease=<branche>:<sha distant>` ; sinon fusionner la distante d'abord.
 7. **Après la publication** : vérifier que le SHA contrôlé est ancêtre de `origin/main`. Archiver branches et worktrees seulement ensuite.
 
+8. **Contrôler le reliquat.** Avant d’archiver les branches sources, rapprocher la liste des fiches relues (y compris les conformes) et des changements de métadonnées des chemins effectivement intégrés. Comparer, chemin par chemin, la base, la tête relue et la cible : distinguer apports déjà intégrés, apports manquants et conflits. Un historique vide pour un chemin ne prouve pas qu’un apport est unique ; un historique non vide n’exclut pas un reliquat. Ne reporter que les apports manquants, sans annuler les modifications plus récentes ; faire relire le résultat au SHA exact.
+
 ## Pièges
 
 - Un fichier temporaire avec une variable non résolue (`$TMPDIR` vide) est refusé par `workspace-guard` : écrire dans `/workspace/.tmp/<session>/`, ou lire la source par `git show <ref>:<chemin>` sans fichier.

@@ -19,7 +19,7 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
 | `set -euo pipefail` : un commit refusé, un push ou un appel API en échec arrête tout | PR #10 fusionnée **sans son dernier commit** : le hook avait refusé le commit (emoji répété), la chaîne ad hoc a continué jusqu'au merge |
 | `merge` refuse si des fichiers suivis sont modifiés (les non suivis ne bloquent pas), si HEAD local ≠ `origin/<head.ref>` ≠ tête de la PR ; fusion liée à `head_commit_id` | Fusionner une tête différente de celle revue et testée |
 | `check-commit-msg.py --squash-title "<titre>" --pr N --base origin/<base.ref>` avant la fusion (et en CI sur chaque PR, relancé sur `edited`) | PR #8 : titre squash « … (#8) » de 101 caractères → test d'historique rouge sur `main` protégée, exception par SHA obligatoire |
-| Attente du statut combiné `success` sur la tête **et** d'au moins 2 statuts `CI / * (pull_request)` ; échec ou délai (`CI_WAIT_S`, 900 s) = arrêt | Fusionner avant la fin de la CI |
+| Attente de la CI sur la tête ; ne pas supposer que le statut combiné prouve la présence de chaque contexte requis : vérifier ces contextes séparément | Fusionner avant la fin de la CI |
 | Tout HTTP hors 2xx = arrêt avec le corps d'erreur ; base et branche lues sur la PR | Réponses ambiguës ignorées |
 | Jeton passé à curl sur stdin (`-K -`), jamais en argument ni affiché | Jeton visible dans `ps` |
 
@@ -46,6 +46,11 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
   peut renvoyer `HTTP 000` côté client alors que `merged: true`. `pr.sh` relit `GET /pulls/N` après
   un merge réussi ; sur échec réseau il s'arrête sans relire → vérifier `merged` soi-même avant de relancer.
 - `GET /user` → 403 avec un jeton valide (portée) : ne prouve pas un jeton mort ; tester une route de dépôt.
+
+- **Préserver le code de sortie de `scripts/pr.sh merge`.** Lancer le script seul ou activer `pipefail` dans le shell Bash appelant avant de transmettre sa sortie à `tee` : le `pipefail` interne du script ne s’applique pas au pipeline du shell appelant.
+- **Réponse ambiguë à l’ouverture : vérifier avant de réessayer.** Une erreur réseau ou de décodage ne prouve pas que la création a échoué. Rechercher la PR côté forge et vérifier la branche source et la cible avant d’appeler de nouveau `open`.
+- **Avant d’annoncer un squash :** relire la PR (`merged`, `head.sha`, `merge_commit_sha`) ; confirmer la tête relue et vérifier que le commit de fusion est ancêtre de la branche cible distante fraîchement récupérée. Si la preuve manque, conserver le worktree et la branche.
+- **Échec pendant le checkout CI :** lire le journal du job et distinguer une erreur de runner ou de réseau d’une erreur de configuration. Un contrôle local vert aide au diagnostic mais ne remplace jamais le contrôle CI requis sur la tête relue.
 
 ## Vérifier Gitea Actions avant et après fusion
 

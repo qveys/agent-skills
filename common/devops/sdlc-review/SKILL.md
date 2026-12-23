@@ -156,6 +156,10 @@ Explain the blocked decision and the smallest information needed to continue.
 
 Do not edit the implementation while acting as reviewer. Request changes and let the implementer produce the next candidate; then independently verify that candidate in the next review run.
 
+### Review documentation against its sources
+
+Before requesting review, check factual claims against the source of truth: exact names, section references, thresholds and limits. Give the reviewer the relevant source paths and revisions. Distinguish verified errors, risks and unmet acceptance criteria from non-blocking wording suggestions.
+
 ## Pitfalls
 
 - **Rubber-stamping:** A passing handoff summary is not independent evidence.
