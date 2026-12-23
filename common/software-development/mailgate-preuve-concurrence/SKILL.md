@@ -5,6 +5,14 @@ description: Use when changing mailgate proof or stop locking.
 
 # Preuve mailgate et arrêt d'urgence
 
+## Test réel d'un brouillon D13 (boîte test uniquement)
+
+- `Gate.search()` **masque la quarantaine** : « 2 messages » via `search()` est faux. Compter avec `mailbox.uids(dossier)` (IMAP brut) et lire la table `triage` du ledger pour la répartition des décisions.
+- Un expéditeur inconnu reste en quarantaine : déclarer l'adresse de l'utilisateur (ex. sa propre adresse) dans `known_senders` d'une config locale de test (`data_dir` séparé), puis `_ensure_triaged` avant `draft_reply`.
+- Le workspace-guard refuse un chemin contenant une variable shell non résolue (`$D`) : utiliser des chemins littéraux.
+- `op item get <id> --vault <coffre> --fields label=password --reveal` (compte de service : `--vault` obligatoire) ; supprimer le fichier mot de passe après chaque appel.
+- Vérifier en lecture seule : flag `\Draft`, un seul `To`, pas de Cc, Message-ID absent de `Sent`. Laisser l'utilisateur supprimer le brouillon dans son client.
+
 ## Verrou
 
 - `fcntl.flock` seul ne sérialise **pas** les threads du même processus : combiner `threading.Lock` (par chemin résolu) **et** `flock` sur `.proof.lock`.
