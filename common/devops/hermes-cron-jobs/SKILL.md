@@ -296,12 +296,12 @@ Ou remplacer par une boucle `for` explicite. Toujours vérifier le exit code apr
 
 ## Couper les notifications d'une session cron Conduit
 
-Une session ouverte par un cron n'a pas de réglage de notification propre : le réglage est **par job**.
+Une session ouverte par un cron n'a pas de réglage de notification propre : le réglage est **par job** (`CronStore`). Un chat peut aussi être mis en sourdine à part par l'utilisateur (`ChatMuteStore`, `conduit-muted-chats.json`, temporaire) ; c'est un autre mécanisme, qui ne vaut pas pour les runs du cron.
 
 1. Retrouver le job : `<home profil>/conduit-cron-push.json`, `runs[*].session` → `job`.
-2. Couper : `CronStore('<home profil>').set_notify('<job>', False)` (`conduit_push.cron_store`, écrit `conduit-cron.json`).
+2. Couper : `store = CronStore('<home profil>'); store.set_notify('<job>', False)` (`conduit_push.cron_store`, écrit `conduit-cron.json`).
 3. Vérifier au tick suivant : le run est `outcome=muted, reason=job_muted`, aucun appareil notifié.
-4. Retour arrière : `set_notify('<job>', True)`.
+4. Retour arrière : `store.set_notify('<job>', True)`.
 
 Alternative plus fine : le prompt du job répond `[SILENT]` quand il n'y a rien à signaler.
 
