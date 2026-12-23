@@ -35,16 +35,13 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
 - `merge` est long (attente CI) : le lancer en arrière-plan avec notification, pas en boucle de
   sondage.
 - La fusion reste soumise à la porte habituelle : revue neutre OK **avant** `pr.sh merge`.
-- Après fusion confirmée (`merged: true`) : `git pull --ff-only` dans le canonique,
-  `check-commit-msg.py --all`, puis `git worktree remove` + `git branch -D` de la branche locale
-  (la distante est supprimée par la fusion ; son contenu est dans le commit squash de `main`).
+- Après les vérifications de fusion ci-dessous, synchroniser le canonique uniquement s’il est propre, par fast-forward, puis exécuter `scripts/check-commit-msg.py --all`. Un clone sale reste intact. Vérifier la propreté du worktree avant d’envisager son retrait.
 
 ## Pièges Gitea connus (ce que le script contourne)
 
 - `urllib`/`requests` sans User-Agent de navigateur → **403 Cloudflare** sur les écritures ; curl passe.
 - `POST /pulls` peut répondre un corps vide alors que la PR est créée ; `POST /pulls/N/merge`
-  peut renvoyer `HTTP 000` côté client alors que `merged: true`. `pr.sh` relit `GET /pulls/N` après
-  un merge réussi ; sur échec réseau il s'arrête sans relire → vérifier `merged` soi-même avant de relancer.
+  peut renvoyer `HTTP 000` côté client alors que `merged: true`. Si la relecture du script ne permet pas de trancher, vérifier l’état côté forge avant de relancer.
 - `GET /user` → 403 avec un jeton valide (portée) : ne prouve pas un jeton mort ; tester une route de dépôt.
 
 - **Préserver le code de sortie de `scripts/pr.sh merge`.** Lancer le script seul ou activer `pipefail` dans le shell Bash appelant avant de transmettre sa sortie à `tee` : le `pipefail` interne du script ne s’applique pas au pipeline du shell appelant.
