@@ -300,7 +300,7 @@ Une session ouverte par un cron n'a pas de réglage de notification propre : le 
 
 1. Retrouver le job : `<home profil>/conduit-cron-push.json`, `runs[*].session` → `job`.
 2. Couper : `store = CronStore('<home profil>'); store.set_notify('<job>', False)` (`conduit_push.cron_store`, écrit `conduit-cron.json`).
-3. Vérifier au tick suivant : le run est `outcome=muted, reason=job_muted`, aucun appareil notifié. Un échec de run peut être classé `muted/warnings_off` (avertissements désactivés) : c'est aussi du silence, pas une erreur du mute.
+3. Vérifier au tick suivant : le run est `outcome=muted, reason=job_muted`, aucun appareil notifié. Un échec de run peut être classé `muted/warnings_off` (avertissements désactivés) : c'est aussi du silence, pas une erreur du mute. Limite : pour un job livré dans un Bot Chat en mode « laisser le bot agir », le tour du bot n'est pas couvert par le mute du job (`cron_bot_chat.py`, `_acted`) et sa réponse peut notifier ; vérifier le `deliver` du job (`local` n'est pas concerné).
 4. Retour arrière : `store.set_notify('<job>', True)`.
 
 Alternative plus fine : le prompt du job répond `[SILENT]` quand il n'y a rien à signaler.
