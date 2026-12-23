@@ -1,0 +1,10 @@
+# Intégrer un lot de branches de correction validées
+
+À appliquer quand des corrections de fiches ou de notes sont validées indépendamment sur plusieurs branches locales et qu'il faut les rassembler avant fusion dans `main`.
+
+1. **Registre par code d'abord.** Pour chaque unité corrigée : branche, tête actuelle (`git rev-parse`), SHA contrôlé par `relecture`, verdict. Une branche peut avoir avancé après sa validation (reprise faite sur une branche voisine ou un nouveau commit) : seule la tête qui a un rapport de contrôle s'intègre. Une tête sans rapport déclenche une carte de contrôle, pas une fusion.
+2. **Un worktree d'intégration dédié** (`vault-worktree.mjs begin --suffixe <lot>-integration`), jamais le clone principal ni `main`. Fusionner branche par branche en `--no-ff`. Sur conflit : relever le chemin, `git merge --abort`, passer à la suivante, traiter les conflits à la fin.
+3. **Un conflit limité au front matter ne prouve pas que le reste est sûr.** Une correction produite depuis une base ancienne peut réécrire tout le fichier et supprimer des sections ajoutées sur `main` depuis. Pour chaque fichier touché des deux côtés : comparer `git diff <base> main` (ajouts récents) et `git diff <base> <branche>` (suppressions), compter les lignes de `main` retirées, chercher quelques phrases propres à `main` dans la version de la branche.
+4. **Ne jamais trancher par `--ours` / `--theirs`** : l'un perd la correction validée, l'autre des souvenirs de Quentin. Présenter les options (garder `main` / prendre la branche / fusion section par section suivie d'un contrôle indépendant), recommander la fusion manuelle, ne rien pousser avant la réponse.
+5. **Preuves finales avant de proposer la fusion** : `git diff --check main HEAD`, liste des fichiers modifiés comparée au périmètre des unités validées (aucun chemin hors périmètre), absence de marqueurs de conflit, et recomptage par code des verdicts par unité.
+6. L'intégration dans `main` et l'archivage des branches viennent après accord et vérification : archiver avant fusion détruit la trace des corrections.

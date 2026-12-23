@@ -46,6 +46,7 @@ Racine Hermes = `/opt/data` (profil `default`) ; un profil = `/opt/data/profiles
 ## Partager une skill entre profils (préféré à la copie)
 
 1. Placer la skill dans le dépôt partagé `/opt/data/shared-skills/common/<catégorie>/<skill>/` (ou `supervision/` pour les skills de supervision) : une seule version, pas de copies qui divergent. `/opt/data/shared-skills` est un dépôt git : y commiter via le profil default, après revue.
+1bis. Une skill créée par erreur dans `/opt/data/skills/<cat>/<skill>` (profil default seul) : la déplacer dans `shared-skills/common/<cat>/<skill>/`, puis laisser à sa place un **symlink** vers la source partagée (procédure classique, cf. `devops/honcho-healthcheck`) ; ne pas supprimer sans lien.
 2. Le dossier doit être déclaré dans `skills.external_dirs` de CHAQUE profil concerné (c'est déjà le cas, sur cette instance, de `/opt/data/shared-skills/common` et `/opt/data/shared-skills/supervision` pour tous les profils — vérifié par `get_external_skills_dirs()` ci-dessous), y compris default si la skill y vivait.
    **Une copie locale du même nom MASQUE la version partagée** (règle de résolution Hermes) : après le partage, retirer les copies locales identiques ou réconciliées, sinon les mises à jour du partagé sont invisibles pour ce profil.
 3. `config.yaml` de default est refusé aux outils patch/write : passer par `HERMES_HOME=/opt/data /opt/hermes/.venv/bin/hermes config set skills.external_dirs '["/opt/data/shared-skills/supervision", "/opt/data/shared-skills/common"]'` (la liste est remplacée en entier : repasser TOUTES les entrées existantes ; le binaire `hermes` peut ne pas être dans le PATH du terminal — `/opt/hermes/bin/hermes` ou `/opt/hermes/.venv/bin/hermes`). Les `config.yaml` des profils se patchent directement, après sauvegarde `config.yaml.bak-<ts>`.
@@ -61,6 +62,16 @@ Changer `terminal.cwd` d'un profil n'affecte pas ses jobs cron qui fixent `workd
 3. Le profil a besoin de son propre `.op.env` (`install -m 600 /opt/data/.op.env <profil>/.op.env`), sinon `hydrate_profile_secret_sources('<profil>')` rend `{}` et le modèle n'a pas de clé (cf. skill `hermes-secret-sources`).
 4. Tester avec `hermes -p <nom> chat --provider <provider> -m <modèle> --oneshot -q 'Sans outil, réponds OK'`. Contrôler les avertissements de bascule et les métadonnées `model`/`billing_provider` de cette session avant d’attribuer la réponse : un modèle de secours peut produire le texte attendu avec un code de sortie nul.
 5. Vérifier `fallback_providers` : un repli sur un modèle `:free` renvoie les données sensibles vers un fournisseur gratuit dès que le principal échoue ; le signaler.
+
+## Compression contextuelle (tous profils)
+
+Pour poser un plafond absolu de compaction sur tous les homes actifs (`default` inclus, dossiers résiduels exclus) :
+1. Inventorier avec `hermes profile list` et construire la liste des homes (`/opt/data` + `/opt/data/profiles/<nom>` ayant `config.yaml` + `profile.yaml`).
+2. Sauvegarder chaque YAML avant écriture : `cp -a "$home/config.yaml" "$home/config.yaml.bak-$(date +%Y%m%d-%H%M%S)-compression"`.
+3. Appliquer via `HERMES_HOME="$home" hermes config set` uniquement les feuilles voulues (`compression.enabled true`, `compression.threshold_tokens 150000`). Ne pas remplacer toute la section `compression` : elle porte aussi `threshold` (ratio), `target_ratio`, protections de queue, etc. `threshold_tokens` déclenche au **minimum** du seuil ratio et du plafond absolu, puis le runtime borne encore ce plafond à la fenêtre du modèle principal.
+4. Vérifier en processus neuf par home : `load_config()` doit montrer `enabled: true` et `threshold_tokens: 150000`. Un profil sans bloc compression avant écriture reçoit le ratio défaut du merge (`0.50` documenté) pour les autres clés — ne pas réécrire `threshold` sauf demande explicite.
+5. Retour arrière : `HERMES_HOME="$home" hermes config set compression.threshold_tokens null` pour retirer le plafond, ou `cp -a` du `.bak-…-compression` si toute la section doit revenir.
+6. Les sessions/gateways déjà lancées ne relisent pas forcément le YAML à chaud : redémarrage seulement si l’effet immédiat sur sessions vivantes est nécessaire (voir `hermes-gateway-lifecycle`) ; les nouvelles sessions prennent la valeur.
 
 ## Aligner le routage des profils de Quentin
 

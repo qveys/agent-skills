@@ -45,6 +45,8 @@ Un fichier laissé à la racine par un travail terminé ailleurs n'est pas un ra
 2. **Archiver avec un dossier daté** : `mkdir -p /workspace/archives/<AAAA-MM-JJ>-<objet>/ && mv <fichier> /workspace/archives/<AAAA-MM-JJ>-<objet>/`. Contenu différent d'une archive existante pour le même objet → **nouveau dossier daté**, jamais d'écrasement : l'ancien snapshot est la trace de l'état antérieur.
 3. **Revérifier** : `workspace-audit.py --quiet` doit sortir 0 **en silence** (sans `--quiet`, il imprime un en-tête et « RAS » même quand tout est propre). Ne pas compter `ls /workspace | wc -l` : des zones déclarées peuvent ne pas exister sur disque.
 
+Une archive créée pour préserver le travail pendant une opération fait partie du bilan : donner son chemin et distinguer ce qu’elle préserve d’unique de ce qui est déjà publié. Ne pas rouvrir une décision de purge si elle n’est pas demandée ; les règles de rétention ci-dessous restent applicables.
+
 ## Purge de péremption (archives, .tmp, .worktrees)
 
 Outil : `brain/.agents/tools/purge-workspace.py` (dry-run par défaut, `--apply` pour agir, `--only archives|tmp|worktrees`), lancé chaque jour à 08:30 par le job cron `default · workspace-purge` via le wrapper `workspace-purge.sh` (copie dans `/opt/data/scripts/`, à recopier après recréation du conteneur). **Mode réel actif depuis le 21/12/26** (`/opt/data/workspace-purge.mode` contient `apply`) ; supprimer ce fichier = retour au dry-run. Journal : `/workspace/.tmp/purge-logs/last.log`, **sans notification Telegram** (choix de Quentin).

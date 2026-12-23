@@ -36,6 +36,8 @@ Séparer trois vérifications : version publiée, contenu présent dans le clone
 
 ## Cohérence skill / fiche process
 
+**Règle de lot : modifier une skill du vault, c'est modifier sa fiche process dans le même lot.** La skill vit dans `.agents/skills/` (partagée par tous les profils via `common/vault`). Dans le même lot, modifier la skill, répercuter le changement dans la fiche (worktree vault), actualiser `skill_sha` si l’empreinte du `SKILL.md` a changé, puis intégrer et relancer `check` pour vérifier qu’il ne reste aucun écart. Ce contrôle est opt-in : `check` ne remonte `FICHE-DESALIGNEE` que pour une fiche qui déclare `skill` et `skill_sha` et dont l’empreinte actuelle du `SKILL.md` diffère de la valeur enregistrée dans `skill_sha`. Une modification d’annexe seule ne change pas cette empreinte et ne dispense pas de mettre la fiche à jour.
+
 `check` vérifie aussi que la fiche `06_OUTILS/Process/**/process_<skill>.md` du vault n'est pas restée sur une version antérieure de sa skill. Le test est **opt-in** : il ne porte que sur les fiches qui déclarent, dans leur frontmatter, le nom de la skill et l'empreinte de son `SKILL.md` au moment de l'alignement.
 
 ```yaml
