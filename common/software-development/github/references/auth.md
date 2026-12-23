@@ -351,4 +351,5 @@ fi
 | `ssh: connect to host github.com port 22: Connection refused` | Try SSH over HTTPS port: add `Host github.com` with `Port 443` and `Hostname ssh.github.com` to `~/.ssh/config` |
 | Credentials not persisting | Check `git config --global credential.helper` — must be `store` or `cache` |
 | Multiple GitHub accounts | Use SSH with different keys per host alias in `~/.ssh/config`, or per-repo credential URLs |
+| `gh` : « token broker indisponible » alors que le broker tourne | Le wrapper `gh` lit le secret du broker dans le `home` du profil ; un profil sans `.config/hermes-gh/broker-secret` échoue. Pointer vers le secret partagé : `export HERMES_GH_SECRET_FILE=/opt/data/.config/hermes-gh/broker-secret` (chemin seulement, jamais la valeur), puis `gh auth status`. Même variable pour `gh-sign-commit`. Retour arrière : `unset HERMES_GH_SECRET_FILE` |
 | `gh: command not found` + no sudo | Install the binary in user space (see "User-space install" below), or use git-only Method 1 |
