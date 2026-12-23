@@ -16,11 +16,11 @@ scripts/pr.sh merge <N>                             # attend la CI, puis squash 
 
 | Garde-fou | Incident évité |
 |---|---|
-| `set -euo pipefail` : un commit refusé, un push ou un appel API en échec arrête tout | PR #10 fusionnée **sans son dernier commit** : le hook avait refusé le commit (emoji répété), la chaîne ad hoc a continué jusqu'au merge |
+| `set -euo pipefail` : un échec non géré du commit, du push ou d’un appel API interrompt le flux | PR #10 fusionnée **sans son dernier commit** : le hook avait refusé le commit (emoji répété), la chaîne ad hoc a continué jusqu'au merge |
 | `merge` refuse si des fichiers suivis sont modifiés (les non suivis ne bloquent pas), si HEAD local ≠ `origin/<head.ref>` ≠ tête de la PR ; fusion liée à `head_commit_id` | Fusionner une tête différente de celle revue et testée |
 | `check-commit-msg.py --squash-title "<titre>" --pr N --base origin/<base.ref>` avant la fusion (et en CI sur chaque PR, relancé sur `edited`) | PR #8 : titre squash « … (#8) » de 101 caractères → test d'historique rouge sur `main` protégée, exception par SHA obligatoire |
 | Attente de la CI sur la tête ; ne pas supposer que le statut combiné prouve la présence de chaque contexte requis : vérifier ces contextes séparément | Fusionner avant la fin de la CI |
-| Tout HTTP hors 2xx = arrêt avec le corps d'erreur ; base et branche lues sur la PR | Réponses ambiguës ignorées |
+| Les erreurs non récupérées arrêtent le script ; base et branche lues sur la PR | Réponses ambiguës ignorées |
 | Jeton passé à curl sur stdin (`-K -`), jamais en argument ni affiché | Jeton visible dans `ps` |
 
 ## Règles d'usage
