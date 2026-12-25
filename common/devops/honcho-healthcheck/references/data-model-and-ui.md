@@ -46,6 +46,13 @@ print(urllib.request.urlopen(req, timeout=8).status)
 EOF
 ```
 
+## Matrice des perspectives
+
+1. Utiliser un témoin synthétique distinct par conversation privée autorisée. Faire choisir chaque suffixe hors des autres fils : transmettre les deux valeurs dans une même consigne crée des copies légitimes. Pour les témoins existants, identifier les messages sources par auteur, session et identifiant, pas par simple occurrence du mot.
+2. Tracer `_tool_search` → `_resolve_peer_id` → `search_context` dans le plugin installé. Vérifier l’alias par défaut (`ai` = profil courant ; `user` seulement si passé explicitement), le filtre `peer_perspective` et le repli éventuel sur la recherche du peer. Ne pas substituer une recherche globale à l’appel filtré. Un défaut `user` sur un workspace multi-profils avec `peerName` partagé fuit les sessions privées des autres profils.
+3. Avec le jeton autorisé du profil et le même préfixe sans suffixe, comparer `POST /v3/workspaces/<ws>/search` avec `{"query":"<préfixe>","filters":{"peer_perspective":"<peer>"},"limit":10}` pour l’utilisateur commun, chaque IA concernée et un observateur témoin. En parallèle, interroger `POST /v3/workspaces/<ws>/peers/<observateur>/representation` avec `{"target":"<utilisateur>","search_query":"<préfixe>"}`. Conserver un contrôle positif par voie. Filtrer localement les messages sources exacts ; ne jamais imprimer les extraits voisins, potentiellement sensibles.
+4. Rendre une ligne par perspective et par voie. Une correspondance croisée prouve la visibilité sous cette perspective, pas une lecture effective par un bot. Un résultat absent dans les premiers éléments n’est pas une preuve d’inaccessibilité ; pour certifier l’absence dans un ancien workspace, paginer les messages des sessions pertinentes avec son accès autorisé. Un refus HTTP reste non vérifiable.
+
 ## Fraîcheur et diagnostic du deriver
 
 1. Sous le préfixe authentifié `/v3/workspaces/<ws>`, comparer `created_at` en UTC. Vérifier l’ordre sur plusieurs éléments avant de réduire à `size=1` : le sens de `reverse` diffère selon la collection.
